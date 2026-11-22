@@ -179,8 +179,8 @@ final class AudioCaptureService: ObservableObject {
             pauseWriting(andSend: .interruptionBegan)
             Task { @MainActor [weak self] in self?.isInterrupted = true }
         })
-        // The interruption ended (with or without a recommendation to resume): meters come back, but the
-        // recording stays paused until the user resumes (RF-8).
+        // The interruption ended (with or without a recommendation to resume): meters come back and a
+        // recording paused by the interruption continues (RecordingViewModel.resumeAfterInterruption).
         observers.append(center.addObserver(forName: AVAudioSession.resumptionRecommendationNotification, object: nil, queue: nil) {
             [weak self] _ in
             Task { @MainActor [weak self] in

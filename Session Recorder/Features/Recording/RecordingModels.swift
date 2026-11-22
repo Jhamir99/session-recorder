@@ -135,7 +135,7 @@ struct RecordingNotice: Identifiable, Equatable {
         case .deviceDisconnected(let deviceName):
             String(localized: "\(deviceName) disconnected. Recording paused.", comment: "Recording notice")
         case .interrupted:
-            String(localized: "Recording paused by a call or another app.", comment: "Recording notice")
+            String(localized: "Recording paused by a call or another app. It continues when it ends.", comment: "Recording notice")
         case .lowStorageWarning(let minutes):
             String(localized: "Storage is almost full: about \(minutes) minutes of recording left.", comment: "Recording notice")
         case .timeLimitReached(let limit, let name?):

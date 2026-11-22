@@ -1491,13 +1491,13 @@
         }
       }
     },
-    "Recording paused by a call or another app." : {
+    "Recording paused by a call or another app. It continues when it ends." : {
       "comment" : "Recording notice",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grabación en pausa por una llamada u otra app."
+            "value" : "Grabación en pausa por una llamada u otra app. Continuará cuando termine."
           }
         }
       }

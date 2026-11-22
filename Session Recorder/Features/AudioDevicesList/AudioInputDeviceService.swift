@@ -313,6 +313,10 @@ final class AudioInputDeviceService: ObservableObject {
                 || !session.categoryOptions.contains(.mixWithOthers) {
                 try session.setCategory(.playAndRecord, mode: .measurement, options: [.mixWithOthers])
             }
+            // Incoming-call ringtones and alarms do not interrupt capture (only an answered call takes the input).
+            if !session.prefersNoInterruptionsFromSystemAlerts {
+                try session.setPrefersNoInterruptionsFromSystemAlerts(true)
+            }
             try session.setActive(true)
         } catch {
             logger.error("Cannot configure audio session: \(error.localizedDescription, privacy: .public)")

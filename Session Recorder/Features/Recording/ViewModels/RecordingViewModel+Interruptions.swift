@@ -25,6 +25,14 @@ extension RecordingViewModel {
         }
     }
 
+    /// The call or other app released the input: a recording paused by the interruption continues on its
+    /// own (a user pause stays paused).
+    func resumeAfterInterruption() {
+        guard state == .paused(.interruption) else { return }
+        resumeRecording()
+        if notice?.kind == .interrupted { dismissNotice() }
+    }
+
     /// Called for source changes while recording or paused (the source itself is locked).
     func recordingSourceDidChange() {
         guard let recordingDeviceID, let audioSource else { return }

@@ -502,7 +502,10 @@ final class RecordingViewModel: ObservableObject {
             .sink { [weak self] peaks in self?.updateLevels(peaks: peaks) }
             .store(in: &cancellables)
         capture.$isInterrupted
-            .sink { [weak self] interrupted in self?.isInputInterrupted = interrupted }
+            .sink { [weak self] interrupted in
+                self?.isInputInterrupted = interrupted
+                if !interrupted { self?.resumeAfterInterruption() }
+            }
             .store(in: &cancellables)
         capture.events
             .sink { [weak self] event in self?.handleCaptureEvent(event) }
