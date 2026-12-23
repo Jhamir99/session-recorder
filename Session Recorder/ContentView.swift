@@ -286,8 +286,11 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 8, content: content)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
+                    .id(Self.scrollContentID)
             }
             .scrollBounceBehavior(.basedOnSize)
+            // In landscape the other styles draw a band behind only half of the title.
+            .scrollEdgeEffectStyle(.soft, for: .top)
             // A new notice must be seen even when it does not fit (does nothing when everything fits).
             .onChange(of: recordingViewModel.notice?.id) { _, id in
                 if id != nil { showNotices(proxy) }
@@ -298,11 +301,11 @@ struct ContentView: View {
         }
     }
 
-    private static let noticesID = "notices"
+    private static let scrollContentID = "scrollContent"
 
     private func showNotices(_ proxy: ScrollViewProxy) {
-        // After the notice is laid out.
-        Task { withAnimation { proxy.scrollTo(Self.noticesID, anchor: .bottom) } }
+        // After the notice is laid out. Notices are last, so the bottom of the content shows them with its margin.
+        Task { withAnimation { proxy.scrollTo(Self.scrollContentID, anchor: .bottom) } }
     }
 
     private var hasNotice: Bool {
@@ -356,29 +359,27 @@ struct ContentView: View {
         }
     }
 
+    @ViewBuilder
     private var recordNotices: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            // Source changed by itself (device connected or disconnected), with the other notices.
-            if let message = audioSourceViewModel.recordTabMessage {
-                let severity: RecordingNotice.Severity = message.kind == .deviceDisconnected ? .warning : .success
-                noticeBox(severity) {
-                    noticeRow(message.text, severity: severity, onDismiss: audioSourceViewModel.dismissRecordTabMessage)
-                }
-            }
-
-            if let notice = recordingViewModel.notice {
-                if let sessionName = notice.sessionName, isListed(notice) {
-                    savedNoticeView(notice, sessionName: sessionName)
-                } else {
-                    noticeBox(notice.severity) { recordingNoticeView(notice) }
-                }
-            }
-
-            if recordingViewModel.showsDoNotDisturbTip {
-                doNotDisturbTip
+        // Source changed by itself (device connected or disconnected), with the other notices.
+        if let message = audioSourceViewModel.recordTabMessage {
+            let severity: RecordingNotice.Severity = message.kind == .deviceDisconnected ? .warning : .success
+            noticeBox(severity) {
+                noticeRow(message.text, severity: severity, onDismiss: audioSourceViewModel.dismissRecordTabMessage)
             }
         }
-        .id(Self.noticesID)
+
+        if let notice = recordingViewModel.notice {
+            if let sessionName = notice.sessionName, isListed(notice) {
+                savedNoticeView(notice, sessionName: sessionName)
+            } else {
+                noticeBox(notice.severity) { recordingNoticeView(notice) }
+            }
+        }
+
+        if recordingViewModel.showsDoNotDisturbTip {
+            doNotDisturbTip
+        }
     }
 
     private var recordControls: some View {
