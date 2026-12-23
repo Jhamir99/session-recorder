@@ -356,6 +356,7 @@ final class SessionLibraryViewModel: ObservableObject {
                 freeBytes: freeBytes
             )
             requestedDownloads.formIntersection(listed.filter(\.isNotOnDevice).map(\.url))
+            let requestedDownloads = requestedDownloads
             sessions = SettingsLogic.sorted(listed, by: sortOrder).map { item in
                 if item.audio == .notDownloaded, requestedDownloads.contains(item.url) {
                     // Requested, but iCloud has not started it yet.

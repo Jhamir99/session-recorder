@@ -4,19 +4,18 @@ import Testing
 
 @MainActor
 struct RecordingLogicTests {
+    /// Result of each check for a sequence of buffer counts.
+    private func missing(counts: [Int], from start: Int, limit: Int) -> [Bool] {
+        var check = RecordingLogic.AudioArrivalCheck(count: start)
+        return counts.map { check.isAudioMissing(count: $0, limit: limit) }
+    }
+
     @Test func audioIsMissingOnlyAfterSeveralSilentChecks() {
-        var check = RecordingLogic.AudioArrivalCheck(count: 10)
-        #expect(!check.isAudioMissing(count: 10, limit: 3))
-        #expect(!check.isAudioMissing(count: 10, limit: 3))
-        #expect(check.isAudioMissing(count: 10, limit: 3))
+        #expect(missing(counts: [10, 10, 10], from: 10, limit: 3) == [false, false, true])
     }
 
     @Test func arrivingAudioStartsTheCheckAgain() {
-        var check = RecordingLogic.AudioArrivalCheck(count: 0)
-        #expect(!check.isAudioMissing(count: 0, limit: 2))
-        #expect(!check.isAudioMissing(count: 5, limit: 2))
-        #expect(!check.isAudioMissing(count: 5, limit: 2))
-        #expect(check.isAudioMissing(count: 5, limit: 2))
+        #expect(missing(counts: [0, 5, 5, 5], from: 0, limit: 2) == [false, false, false, true])
     }
 
     @Test func startNeedsPermissionSourceAndStorage() {
