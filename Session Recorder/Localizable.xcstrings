@@ -2567,12 +2567,12 @@
         }
       }
     },
-    "Your recordings stay on this device." : {
+    "Your recordings are saved on this device, or in the folder you choose." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus grabaciones se quedan en este dispositivo."
+            "value" : "Tus grabaciones se guardan en este dispositivo, o en la carpeta que elijas."
           }
         }
       }
