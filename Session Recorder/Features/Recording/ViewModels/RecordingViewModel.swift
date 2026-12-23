@@ -351,9 +351,14 @@ final class RecordingViewModel: ObservableObject {
         let start = ContinuousClock.now
         countdownStart = start
         countdownTask = Task { [weak self] in
-            for elapsed in 1...seconds {
-                try? await Task.sleep(until: start + .seconds(elapsed), clock: .continuous)
+            var elapsed = 0
+            while elapsed < seconds {
+                try? await Task.sleep(until: start + .seconds(elapsed + 1), clock: .continuous)
                 guard !Task.isCancelled else { return }
+                // After a delay the missed seconds are skipped: checking them all at once would look like
+                // missing audio.
+                let passed = Int((ContinuousClock.now - start) / .seconds(1))
+                elapsed = min(max(elapsed + 1, passed), seconds)
                 self?.countdownTick(secondsLeft: seconds - elapsed)
             }
         }

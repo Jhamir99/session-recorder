@@ -28,12 +28,13 @@ struct RecordingCountdownTests {
     }
 
     @Test func aCancelledCountdownLeavesNothing() async throws {
-        viewModel.startCountdown(seconds: 2)
-        #expect(viewModel.state == .countdown(secondsLeft: 2))
+        // Long enough not to end by itself while the main thread is busy with other tests.
+        viewModel.startCountdown(seconds: 30)
+        #expect(viewModel.state == .countdown(secondsLeft: 30))
         #expect(viewModel.state.hasActiveRecording)
         // A double tap on Record does not cancel it.
         viewModel.cancelCountdown()
-        #expect(viewModel.state == .countdown(secondsLeft: 2))
+        #expect(viewModel.state == .countdown(secondsLeft: 30))
 
         try await Task.sleep(for: .milliseconds(600))
         viewModel.cancelCountdown()
