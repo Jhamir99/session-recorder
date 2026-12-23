@@ -44,6 +44,13 @@ struct TrimControlsView<Zoom: View>: View {
                 .buttonStyle(.plain)
                 .disabled(!canPlay)
 
+            // With End open, only the last seconds are played.
+            if selectedEdge == .end, range.duration > SessionLibraryLogic.trimEndPreviewSeconds {
+                Text("Plays the last \(Int(SessionLibraryLogic.trimEndPreviewSeconds)) seconds.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
             if range.duration < SessionLibraryLogic.minimumTrimDuration {
                 Text("The selection must be at least 1 second long.")
                     .font(.footnote)

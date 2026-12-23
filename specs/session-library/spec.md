@@ -51,8 +51,8 @@ The `recording` feature saves each session as one `.caf` file (uncompressed PCM)
 
 ### RF-5: Trim
 - From the detail, the user shall be able to trim a session by dragging start and end handles on the waveform.
-- Choosing **Start** or **End** (or dragging its handle) shall show the 30 seconds around it enlarged below the whole waveform. There the user can drag to adjust it, move it by 0.1 or 1 second with buttons, and listen to it (from the start, or the last 5 seconds before the end). Choosing it again closes the enlarged part.
-- While trimming, the system shall show the exact start and end times and the resulting duration, and allow playing the selected range.
+- Choosing **Start** or **End** (or dragging its handle) shall show the 30 seconds around it enlarged in a card below the whole waveform, which becomes smaller and gray. In the card the user can drag to adjust it or move it by 0.1 second with buttons. Choosing it again closes the card.
+- While trimming, the system shall show the exact start and end times and the resulting duration, and allow playing the selected range with one button. While the end is shown enlarged, the button plays only the last 5 seconds and says so.
 - The resulting duration shall be at least 1 second.
 - Saving shall create a **new session** with only the selected range, in the same format as the original (bit-exact samples, no re-encoding), named after the original with ` (trimmed)` (made unique like recording RF-6, e.g. ` (trimmed 2)`). The original shall be kept unchanged.
 - The new session shall keep the original's recording date plus the trim start offset, appear in the list, and open in the detail.

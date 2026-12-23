@@ -18,11 +18,13 @@ struct WaveformView: View {
     /// Trim mode (RF-5): handles at the range edges; outside the range is dimmed.
     var trimRange: TrimRange?
     var onTrim: ((TrimEdge, TimeInterval) -> Void)?
+    /// Gray instead of the accent color: only a reference while a part is shown enlarged.
+    var isMuted = false
 
     @State private var width: CGFloat = 0
 
     var body: some View {
-        WaveformCanvas(waveform: waveform, visible: 0...max(duration, 0))
+        WaveformCanvas(waveform: waveform, visible: 0...max(duration, 0), color: isMuted ? .gray : .accentColor)
             .overlay {
                 if waveform == nil && isLoading {
                     ProgressView()
@@ -96,6 +98,7 @@ private struct WaveformAccessibility: View {
 struct WaveformCanvas: View {
     let waveform: WaveformData?
     let visible: ClosedRange<TimeInterval>
+    var color = Color.accentColor
     @Environment(\.waveformStyle) private var style
 
     private let barWidth: CGFloat = 2
@@ -119,7 +122,7 @@ struct WaveformCanvas: View {
                     let height = max(CGFloat(value) * size.height, 1)
                     let x = CGFloat(index) * step
                     let rect = CGRect(x: x, y: midY - height / 2, width: barWidth, height: height)
-                    context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(.accentColor))
+                    context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(color))
                 }
             case .line:
                 // Filled outline: the top edge left to right, then the mirrored bottom edge back.
@@ -133,7 +136,7 @@ struct WaveformCanvas: View {
                     path.addLine(to: CGPoint(x: CGFloat(index) * step + barWidth / 2, y: midY + max(CGFloat(value) * size.height, 1) / 2))
                 }
                 path.closeSubpath()
-                context.fill(path, with: .color(.accentColor.opacity(0.85)))
+                context.fill(path, with: .color(color.opacity(0.85)))
             }
         }
     }

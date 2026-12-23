@@ -303,6 +303,28 @@
         }
       }
     },
+    "Adjust the end" : {
+      "comment" : "Trim: title of the enlarged waveform",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustar el final"
+          }
+        }
+      }
+    },
+    "Adjust the start" : {
+      "comment" : "Trim: title of the enlarged waveform",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustar el inicio"
+          }
+        }
+      }
+    },
     "Allow Audio Input" : {
       "localizations" : {
         "es" : {
@@ -940,28 +962,6 @@
         }
       }
     },
-    "Listen to the end" : {
-      "comment" : "Trim: plays the last seconds of the selection",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escuchar el final"
-          }
-        }
-      }
-    },
-    "Listen to the start" : {
-      "comment" : "Trim: plays from the start of the selection",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escuchar el inicio"
-          }
-        }
-      }
-    },
     "Loading" : {
       "comment" : "VoiceOver: waveform",
       "localizations" : {
@@ -1527,6 +1527,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se puede reproducir mientras se graba."
+          }
+        }
+      }
+    },
+    "Plays the last %lld seconds." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproduce los últimos %lld segundos."
           }
         }
       }

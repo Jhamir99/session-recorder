@@ -82,19 +82,13 @@ extension SessionDetailViewModel {
         trimEdge == .end ? max(range.start, range.end - SessionLibraryLogic.trimEndPreviewSeconds) : range.start
     }
 
-    /// Listens to the edge being adjusted: from the start, or the last seconds before the end.
-    func playTrimEdge() {
+    /// Plays only the selected range (stops at its end). With the end open in the zoomed waveform, only its
+    /// last seconds, to hear where it stops.
+    func playSelection() {
         guard let trimRange else { return }
         let start = trimEdgePreviewStart(in: trimRange)
         if isPlaying { pause() }
         startPlayback { $0.playRange(from: start, to: trimRange.end) }
-    }
-
-    /// Plays only the selected range (stops at its end).
-    func playSelection() {
-        guard let trimRange else { return }
-        if isPlaying { pause() }
-        startPlayback { $0.playRange(from: trimRange.start, to: trimRange.end) }
     }
 
     /// Writes the range to a new session (the original is kept) and asks the library to open it.

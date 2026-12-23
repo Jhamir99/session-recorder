@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Fine adjustment of one trim edge (RF-5): the 30 seconds around it, moved by dragging anywhere on the
-/// zoomed waveform or with the buttons, and a button to listen to it.
+/// zoomed waveform or with the buttons. A card, so it is not confused with the whole waveform.
 struct TrimZoomView: View {
     let waveform: WaveformData?
     /// Part of the session shown, in seconds.
@@ -9,13 +9,10 @@ struct TrimZoomView: View {
     let range: TrimRange
     let edge: TrimEdge
     let progress: PlaybackProgress
-    let canPlay: Bool
     let onDrag: (TimeInterval) -> Void
     let onDragEnd: () -> Void
     let onNudge: (TimeInterval) -> Void
-    let onListen: () -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var width: CGFloat = 0
     /// Time of the edge when the drag began: the edge moves with the finger from where it was, so it is
     /// never hidden under it.
@@ -28,51 +25,24 @@ struct TrimZoomView: View {
     private var length: TimeInterval { window.upperBound - window.lowerBound }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(edge == .start
+                  ? String(localized: "Adjust the start", comment: "Trim: title of the enlarged waveform")
+                  : String(localized: "Adjust the end", comment: "Trim: title of the enlarged waveform"),
+                  systemImage: "plus.magnifyingglass")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.tint)
             zoomedWaveform
-                .frame(height: 80)
-            HStack {
-                Text(SessionLibraryLogic.formatPlaybackTime(window.lowerBound))
-                Spacer()
-                Text(SessionLibraryLogic.formatPlaybackTime(window.upperBound))
-            }
-            .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
-            .accessibilityHidden(true)
-
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    // Two per row: in one row, large labels would be cut.
-                    HStack(spacing: 8) {
-                        nudgeButton(-1)
-                        nudgeButton(1)
-                    }
-                    HStack(spacing: 8) {
-                        nudgeButton(-0.1)
-                        nudgeButton(0.1)
-                    }
-                    listenButton
-                } else {
-                    HStack(spacing: 8) {
-                        nudgeButton(-1)
-                        nudgeButton(-0.1)
-                        listenButton
-                        nudgeButton(0.1)
-                        nudgeButton(1)
-                    }
-                }
+                .frame(height: 110)
+            HStack(spacing: 8) {
+                nudgeButton(-0.1)
+                nudgeButton(0.1)
             }
             .buttonStyle(.bordered)
         }
-    }
-
-    private var listenButton: some View {
-        Button(edge == .start
-               ? String(localized: "Listen to the start", comment: "Trim: plays from the start of the selection")
-               : String(localized: "Listen to the end", comment: "Trim: plays the last seconds of the selection"),
-               systemImage: "speaker.wave.2.fill", action: onListen)
-            .labelStyle(.iconOnly)
-            .disabled(!canPlay)
+        .padding(12)
+        // Same tint as the chosen time above, so the card reads as part of it and not as a second waveform.
+        .background(.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
     }
 
     private var zoomedWaveform: some View {
@@ -91,7 +61,7 @@ struct TrimZoomView: View {
             }
             .overlay { Playhead(progress: progress, visible: window) }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
+            .background(.background, in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
             // High priority: adjusting must not scroll the detail.
             .highPriorityGesture(dragGesture)
@@ -142,7 +112,7 @@ struct TrimZoomView: View {
 #Preview("Trim zoom") {
     TrimZoomView(
         waveform: SessionDetailViewModel.previewWaveform(seconds: 120), window: 30...60, range: TrimRange(start: 41.2, end: 110),
-        edge: .start, progress: PlaybackProgress(), canPlay: true, onDrag: { _ in }, onDragEnd: {}, onNudge: { _ in }, onListen: {}
+        edge: .start, progress: PlaybackProgress(), onDrag: { _ in }, onDragEnd: {}, onNudge: { _ in }
     )
     .padding()
 }

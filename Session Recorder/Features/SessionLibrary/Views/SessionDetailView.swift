@@ -228,10 +228,12 @@ struct SessionDetailView: View {
                 progress: viewModel.progress,
                 onSeek: viewModel.isTrimming ? nil : seekAction,
                 trimRange: viewModel.trimRange,
-                onTrim: { viewModel.setTrimTime($1, for: $0) }
+                onTrim: { viewModel.setTrimTime($1, for: $0) },
+                isMuted: viewModel.trimEdge != nil
             )
             .frame(maxWidth: .infinity)
-            .frame(height: 80)
+            // Smaller while a part is shown enlarged below.
+            .frame(height: viewModel.trimEdge == nil ? 80 : 44)
 
             if let trimRange = viewModel.trimRange {
                 TrimControlsView(
@@ -249,11 +251,9 @@ struct SessionDetailView: View {
                             range: trimRange,
                             edge: edge,
                             progress: viewModel.progress,
-                            canPlay: viewModel.canPlay,
                             onDrag: { viewModel.setTrimTime($0, for: edge, keepsZoom: true) },
                             onDragEnd: { viewModel.centerTrimZoom() },
-                            onNudge: { viewModel.nudgeTrimEdge(by: $0) },
-                            onListen: { viewModel.playTrimEdge() }
+                            onNudge: { viewModel.nudgeTrimEdge(by: $0) }
                         )
                         // Start and end are different controls: a drag never continues on the other one.
                         .id(edge)
