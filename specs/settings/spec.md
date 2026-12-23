@@ -45,6 +45,9 @@ Session Recorder has no settings today: meter look, pause behavior, naming and l
 - Recording continues if the user locks the device anyway (recording RF-7).
 - Not shown on Mac (the Mac already avoids idle sleep while recording, recording RF-7).
 
+### RF-5b: Live Activity (Recording, iPhone/iPad only)
+- On/off option for the Live Activity; off until the user turns it on. See `specs/live-activity/spec.md` RF-8.
+
 ### RF-6: (Removed 2026-11-14)
 - "Quality for new devices" was dropped: new devices keep the recording default (24-bit / 48 kHz, recording RF-1) and the quality is chosen per device in the source sheet.
 

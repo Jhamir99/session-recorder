@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var removingSessionName: String?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var isShowingLiveActivityOffer = false
     #endif
 
     init(
@@ -81,6 +82,16 @@ struct ContentView: View {
         .sheet(isPresented: showsExplanationSheet) { explanation }
         #if os(iOS)
         .fullScreenCover(isPresented: showsExplanationFullScreen) { explanation }
+        .sheet(isPresented: $isShowingLiveActivityOffer) {
+            LiveActivityOfferView(
+                onTurnOn: { answerLiveActivityOffer(true) },
+                onNotNow: { answerLiveActivityOffer(false) }
+            )
+        }
+        // After the audio-input prompt was answered (live-activity RF-8).
+        .onChange(of: audioSourceViewModel.permissionState) { offerLiveActivityIfNeeded() }
+        // Answered in another window.
+        .onChange(of: settingsStore.settings.liveActivity) { isShowingLiveActivityOffer = false }
         #endif
         #if os(macOS)
         .overlay { ExportDimmingOverlay(library: libraryViewModel) }
@@ -96,6 +107,9 @@ struct ContentView: View {
             libraryViewModel.attach(recording: recordingViewModel)
             firstUseViewModel.attach(audioSource: audioSourceViewModel)
             recordingViewModel.attach(audioSource: audioSourceViewModel)
+            #if os(iOS)
+            offerLiveActivityIfNeeded()
+            #endif
         }
         // Recording starts from the Record tab in the recording audio configuration: stop library playback.
         .onChange(of: selectedTab) { _, tab in
@@ -128,6 +142,10 @@ struct ContentView: View {
                 foldersStore.refreshAvailability()
                 libraryViewModel.refresh()
             }
+        }
+        // Tapping the Live Activity (live-activity RF-6).
+        .onOpenURL { url in
+            if url.host() == "record" { selectedTab = .record }
         }
         #if os(macOS)
         // On Mac the scene stays active while another app (e.g. Finder) is in front, so refresh when the
@@ -182,6 +200,23 @@ struct ContentView: View {
     private var audioAccess: AudioAccessState {
         AudioAccessLogic.accessState(for: audioSourceViewModel.permissionState)
     }
+
+    #if os(iOS)
+    private func offerLiveActivityIfNeeded() {
+        guard RecordingActivityLogic.showsOffer(
+            access: firstUseViewModel.access(for: audioSourceViewModel.permissionState),
+            choice: settingsStore.settings.liveActivity,
+            isAllowedBySystem: RecordingActivityService.isAllowedBySystem,
+            hasActiveRecording: recordingViewModel.state.hasActiveRecording
+        ) else { return }
+        isShowingLiveActivityOffer = true
+    }
+
+    private func answerLiveActivityOffer(_ isOn: Bool) {
+        settingsStore.settings.liveActivity = isOn
+        isShowingLiveActivityOffer = false
+    }
+    #endif
 
     /// First-use explanation (RF-1): full screen on iPhone, a sheet on iPad and Mac.
     private var explanation: some View {

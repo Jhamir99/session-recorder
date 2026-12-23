@@ -183,6 +183,8 @@ nonisolated struct AppSettings: Equatable, Codable {
     var peakHold: PeakHold = .oneSecond
     var pauseFade: PauseFade = .short
     var keepScreenOn = true
+    /// Live Activity while recording (iPhone/iPad); nil until the user chooses, and off meanwhile.
+    var liveActivity: Bool?
     var namePrefix = "Session"
     var timeLimit: RecordingTimeLimit = .off
     var lowStorageWarning: LowStorageWarning = .tenMinutes
@@ -204,6 +206,7 @@ nonisolated struct AppSettings: Equatable, Codable {
         peakHold = value(.peakHold, fallback.peakHold)
         pauseFade = value(.pauseFade, fallback.pauseFade)
         keepScreenOn = value(.keepScreenOn, fallback.keepScreenOn)
+        liveActivity = try? container.decodeIfPresent(Bool.self, forKey: .liveActivity)
         namePrefix = value(.namePrefix, fallback.namePrefix)
         timeLimit = value(.timeLimit, fallback.timeLimit)
         lowStorageWarning = value(.lowStorageWarning, fallback.lowStorageWarning)

@@ -31,7 +31,7 @@ extension RecordingViewModel {
             pause(reason: .noAudio)
             show(RecordingNotice(kind: .noAudio))
         case .failed:
-            finishRecording { name in RecordingNotice(kind: .recordingFailed(sessionName: name)) }
+            finishRecording(automaticStop: .audioError) { name in RecordingNotice(kind: .recordingFailed(sessionName: name)) }
         }
     }
 
@@ -92,7 +92,7 @@ extension RecordingViewModel {
         }
         #endif
         if state == .recording, reached {
-            finishRecording { name in RecordingNotice(kind: .timeLimitReached(limit: title, sessionName: name)) }
+            finishRecording(automaticStop: .timeLimit) { name in RecordingNotice(kind: .timeLimitReached(limit: title, sessionName: name)) }
             return
         }
         let warning = settingsStore?.settings.lowStorageWarning ?? .tenMinutes
@@ -107,7 +107,7 @@ extension RecordingViewModel {
             isLowStorageWarningShown = true
             show(RecordingNotice(kind: .lowStorageWarning(minutes: Int(warning.seconds / 60))))
         case .stop:
-            finishRecording { name in
+            finishRecording(automaticStop: .storageFull) { name in
                 RecordingNotice(kind: name.map { .storageFull(sessionName: $0) } ?? .startFailed(.notEnoughStorage))
             }
         }
