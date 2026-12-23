@@ -2,6 +2,7 @@
 import ActivityKit
 import Foundation
 import os
+import UIKit
 
 /// ActivityKit boundary: the one Live Activity of the current recording. Failures are only logged; the
 /// recording never depends on it (live-activity NFR-1).
@@ -14,6 +15,27 @@ final class RecordingActivityService {
     /// ActivityKit calls run one after another, so an older update never replaces a newer one.
     private var pendingWork: Task<Void, Never>?
     private let logger = Logger(subsystem: "SessionRecorder", category: "LiveActivity")
+
+    init() {
+        // Closing the app ends the recording, so the Live Activity must go with it (RF-5). Without a queue, the
+        // block runs before the app is terminated.
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willTerminateNotification, object: nil, queue: nil
+        ) { _ in Self.removeAllBeforeTermination() }
+    }
+
+    /// Blocks for a moment: the process ends as soon as the notification returns. Runs outside the main actor,
+    /// which is the one waiting.
+    private nonisolated static func removeAllBeforeTermination() {
+        let finished = DispatchSemaphore(value: 0)
+        Task.detached(priority: .userInitiated) {
+            for activity in Activity<RecordingActivityAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            finished.signal()
+        }
+        _ = finished.wait(timeout: .now() + 2)
+    }
 
     /// The user can turn Live Activities off for the app in iOS Settings.
     static var isAllowedBySystem: Bool {

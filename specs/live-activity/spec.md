@@ -47,6 +47,8 @@ Session Recorder is used for long DJ sets: the user presses Record and does not 
 ### RF-5: End
 - When the user stops the recording, the Live Activity shall disappear at once: the app already shows the saved notice.
 - When the recording stops by itself (time limit, storage full, audio error), it shall change to a final "Recording stopped" state with the reason and the final elapsed time, and stay on the Lock Screen for up to 30 minutes or until the user opens the app.
+- When the user closes the app during a recording, the Live Activity shall disappear at once. The recording ends there and is saved on the next launch (recording RF-8).
+- If the app ends without warning (crash, or iOS terminates it), iOS gives no chance to remove it: it stays until the next launch or the 8-hour limit.
 - When the app starts and no recording is in progress (for example, after a crash), it shall remove any Live Activity left behind.
 
 ### RF-6: Tap

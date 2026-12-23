@@ -13,6 +13,7 @@ Source: `specs/live-activity/spec.md`, `specs/live-activity/plan.md`.
   - The alert lights up the screen without any sound, also through the mixer.
   - Elapsed time equals the app's after several pauses and after 1 hour.
   - Stop removes it; a time-limit stop leaves the final state.
+  - Closing the app from the app switcher during a recording removes it.
   - Tap opens the Record tab from the Sessions tab.
   - The question appears once; the option works during a recording; option on with Live Activities off in iOS Settings.
   - Longer than 8 hours: the old one says it is no longer updated and opening the app brings it back.
