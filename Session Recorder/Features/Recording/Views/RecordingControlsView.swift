@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Record (idle) or Pause/Resume + Stop (recording/paused) (RF-3, RF-5, RF-6).
+/// Record (idle), Cancel (countdown) or Pause/Resume + Stop (recording/paused) (RF-3, RF-5, RF-6).
 struct RecordingControlsView: View {
     let state: RecordingState
     let canRecord: Bool
     let canResume: Bool
     let onRecord: () -> Void
+    let onCancelCountdown: () -> Void
     let onPause: () -> Void
     let onResume: () -> Void
     let onStop: () -> Void
@@ -16,6 +17,9 @@ struct RecordingControlsView: View {
             case .idle:
                 controlButton("Record", systemImage: "record.circle.fill", tint: .red, size: 76, action: onRecord)
                     .disabled(!canRecord)
+            case .countdown:
+                controlButton("Cancel", systemImage: "xmark.circle.fill", tint: .primary, size: 76, action: onCancelCountdown)
+                    .keyboardShortcut(.cancelAction)
             case .recording:
                 controlButton("Pause", systemImage: "pause.circle.fill", tint: .primary, size: 64, action: onPause)
                 controlButton("Stop", systemImage: "stop.circle.fill", tint: .red, size: 64, action: onStop)
@@ -53,20 +57,25 @@ struct RecordingControlsView: View {
 
 #Preview("Idle") {
     RecordingControlsView(state: .idle, canRecord: true, canResume: false,
-                          onRecord: {}, onPause: {}, onResume: {}, onStop: {})
+                          onRecord: {}, onCancelCountdown: {}, onPause: {}, onResume: {}, onStop: {})
 }
 
 #Preview("Idle, cannot record") {
     RecordingControlsView(state: .idle, canRecord: false, canResume: false,
-                          onRecord: {}, onPause: {}, onResume: {}, onStop: {})
+                          onRecord: {}, onCancelCountdown: {}, onPause: {}, onResume: {}, onStop: {})
+}
+
+#Preview("Countdown") {
+    RecordingControlsView(state: .countdown(secondsLeft: 3), canRecord: false, canResume: false,
+                          onRecord: {}, onCancelCountdown: {}, onPause: {}, onResume: {}, onStop: {})
 }
 
 #Preview("Recording") {
     RecordingControlsView(state: .recording, canRecord: false, canResume: false,
-                          onRecord: {}, onPause: {}, onResume: {}, onStop: {})
+                          onRecord: {}, onCancelCountdown: {}, onPause: {}, onResume: {}, onStop: {})
 }
 
 #Preview("Paused") {
     RecordingControlsView(state: .paused(.user), canRecord: false, canResume: true,
-                          onRecord: {}, onPause: {}, onResume: {}, onStop: {})
+                          onRecord: {}, onCancelCountdown: {}, onPause: {}, onResume: {}, onStop: {})
 }

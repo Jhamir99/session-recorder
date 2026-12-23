@@ -36,13 +36,14 @@ Session Recorder lets DJs/musicians record sessions from a USB-C mixer/interface
 
 ### RF-3: Start recording
 - The record button shall be enabled only when a valid source is selected (valid channel selection) and audio-input permission is granted.
-- When the user taps the record button, the system shall start recording the selected channels at the selected quality into a new **CAF file with uncompressed PCM** (mono file for mono, stereo file for stereo with left/right as selected).
+- When the user taps the record button, the system shall count down first when the countdown is on (`specs/recording-countdown/`, 3 seconds by default) and then start recording the selected channels at the selected quality into a new **CAF file with uncompressed PCM** (mono file for mono, stereo file for stereo with left/right as selected).
 - When recording starts, the system shall show the recording state (RF-4) within about 1 second.
 - If recording cannot start (for example, the device is unavailable or there is not enough free storage for at least 1 minute of recording), then the system shall show a small error message explaining why, stay idle, and leave no file behind.
 - If no audio arrives from the input within a few seconds after starting, the system shall treat it as a failed start (same rule): `REC` shall not stay on while nothing is recorded.
 - The first time the user starts a recording on iPhone/iPad, the system shall show a dismissible tip suggesting enabling Do Not Disturb, because calls pause the recording (RF-8). The tip shall not appear again after it is dismissed.
 
 ### RF-4: Recording state UI
+- The state before the recording starts is described in `specs/recording-countdown/` RF-2.
 - While recording, the Record tab shall show:
   - a `REC` indicator and the **elapsed time** (`H:MM:SS`), counting only recorded time (paused time excluded);
   - the current **file size** (for example, `412 MB`);
@@ -83,7 +84,7 @@ Session Recorder lets DJs/musicians record sessions from a USB-C mixer/interface
 - **App terminated during recording:** If the app is terminated (crash or system termination) while recording, the audio written so far shall remain in a readable file; on next launch the system shall save it as a session (RF-6 naming) and show a small notice that an interrupted recording was recovered.
 
 ### RF-9: Mac keyboard shortcuts and menu
-- On Mac, the system shall provide a **Recording** menu in the menu bar with: **Record** (⌘R), **Pause/Resume** (Space), **Stop** (⌘R while recording, shown as **Stop**), and **Choose Source…**.
+- On Mac, the system shall provide a **Recording** menu in the menu bar with: **Record** (⌘R), **Pause/Resume** (Space), **Stop** (⌘R while recording, shown as **Stop**; **Cancel Countdown** during the countdown), and **Choose Source…**.
 - Menu items shall be enabled only when the action is possible (for example, Record requires a valid source; Choose Source… is disabled while recording or paused).
 - Space shall not trigger Pause/Resume while a text field has focus.
 - On iPad with a hardware keyboard, the same shortcuts should work where the platform supports them.

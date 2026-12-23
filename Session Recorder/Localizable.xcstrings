@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ disconnected. The recording did not start." : {
+      "comment" : "Recording notice",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se desconectó. La grabación no ha empezado."
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "comment" : "VoiceOver: playback position of total duration",
       "localizations" : {
@@ -438,6 +449,16 @@
         }
       }
     },
+    "Avoids a click when you pause." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evita un clic al pausar."
+          }
+        }
+      }
+    },
     "Back 15 Seconds" : {
       "localizations" : {
         "es" : {
@@ -505,6 +526,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Cancel Countdown" : {
+      "comment" : "Recording menu",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar cuenta atrás"
           }
         }
       }
@@ -619,6 +651,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuo"
+          }
+        }
+      }
+    },
+    "Countdown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta atrás"
           }
         }
       }
@@ -1005,12 +1047,12 @@
         }
       }
     },
-    "Marks the loudest recent peak to help you avoid clipping." : {
+    "Marks the loudest recent peak." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marca el pico más alto reciente para ayudarte a evitar la saturación."
+            "value" : "Marca el pico reciente más alto."
           }
         }
       }
@@ -1615,6 +1657,38 @@
         }
       }
     },
+    "Recording starts in" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación empieza en"
+          }
+        }
+      }
+    },
+    "Recording starts in %lld seconds" : {
+      "comment" : "VoiceOver: countdown before recording",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación empieza en %lld segundos"
+          }
+        }
+      }
+    },
+    "Recording starts in 1 second" : {
+      "comment" : "VoiceOver: countdown before recording",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación empieza en 1 segundo"
+          }
+        }
+      }
+    },
     "Recording stopped after %@ (time limit)." : {
       "comment" : "Recording notice",
       "localizations" : {
@@ -1665,6 +1739,16 @@
         }
       }
     },
+    "Recording time left." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo de grabación restante."
+          }
+        }
+      }
+    },
     "Recording time limit" : {
       "localizations" : {
         "es" : {
@@ -1703,16 +1787,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Eliminar"
-          }
-        }
-      }
-    },
-    "Removes the click when you pause and resume a recording." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina el clic al pausar y reanudar una grabación."
           }
         }
       }
@@ -2111,12 +2185,12 @@
         }
       }
     },
-    "Stops and saves the recording when it reaches this length." : {
+    "Stops and saves automatically." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detiene y guarda la grabación cuando llega a esta duración."
+            "value" : "Detiene y guarda automáticamente."
           }
         }
       }
@@ -2228,12 +2302,13 @@
         }
       }
     },
-    "The format used by default when you share a session. You can still change it before sharing." : {
+    "The recording did not start because a call or another app took the audio input." : {
+      "comment" : "Recording notice",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El formato que se usa por defecto al compartir una sesión. Puedes cambiarlo antes de compartir."
+            "value" : "La grabación no ha empezado porque una llamada u otra app ocupó la entrada de audio."
           }
         }
       }
@@ -2474,6 +2549,16 @@
         }
       }
     },
+    "Time before recording starts." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo antes de empezar a grabar."
+          }
+        }
+      }
+    },
     "Tip: turn on Do Not Disturb while recording. Calls pause the recording." : {
       "localizations" : {
         "es" : {
@@ -2547,22 +2632,22 @@
         }
       }
     },
-    "Warns when this much recording time is left." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avisa cuando queda este tiempo de grabación."
-          }
-        }
-      }
-    },
     "Waveform" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forma de onda"
+          }
+        }
+      }
+    },
+    "You can change it before sharing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes cambiarlo antes de compartir."
           }
         }
       }

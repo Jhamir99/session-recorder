@@ -21,9 +21,9 @@ Session Recorder has no settings today: meter look, pause behavior, naming and l
 - On Mac, the system shall provide **Settings…** (⌘,) in the app menu, opening the standard settings window.
 - On iPhone/iPad, the Record and Sessions tabs shall show a **Settings** (gear) button in their navigation bars that opens Settings as a sheet with a **Done** button (no separate Settings tab).
 - When the tab sidebar is shown (Mac, iPad), a **Settings** button (gear and text) sits at the bottom left of the sidebar.
-- Settings shall be grouped into **Recording**, **Library** (sessions folder, see `specs/sessions-folder/`), **Export** (default export format, RF-10) and **Appearance**; options that are not obvious (peak hold, fade at pause, recording time limit, low-storage warning, session name) show a short hint under their name.
+- Settings shall be grouped into **Recording**, **Library** (sessions folder, see `specs/sessions-folder/`), **Export** (default export format, RF-10) and **Appearance**; options that are not obvious (peak hold, fade at pause, recording time limit, low-storage warning, session name) show a hint of a few words under their name (shortened 2026-12-23).
 - Changes shall apply immediately and be saved on the device (no Save button); they shall survive restarts.
-- While a recording exists, options that would change it (name prefix, time limit) shall apply from the next recording; display options (meters, theme) apply immediately.
+- While a recording exists, options that would change it (name prefix, time limit, countdown) shall apply from the next recording; display options (meters, theme) apply immediately.
 
 ### RF-2: Meter style (Recording)
 - Options: **Continuous** (the current bar) and **Segmented** (24 thin blocks like LED meters), with the same dB scale and green/yellow/red zones. (LED and Round LED styles were tried and removed, 2026-11-14.)
@@ -44,6 +44,9 @@ Session Recorder has no settings today: meter look, pause behavior, naming and l
 - Changing the option during a recording applies immediately.
 - Recording continues if the user locks the device anyway (recording RF-7).
 - Not shown on Mac (the Mac already avoids idle sleep while recording, recording RF-7).
+
+### RF-15: Countdown before recording (Recording)
+- Seconds between Record and the start of the recording, 0 (off) to 60, default 3. See `specs/recording-countdown/` RF-6.
 
 ### RF-6: (Removed 2026-11-14)
 - "Quality for new devices" was dropped: new devices keep the recording default (24-bit / 48 kHz, recording RF-1) and the quality is chosen per device in the source sheet.
