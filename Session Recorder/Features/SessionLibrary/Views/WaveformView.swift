@@ -7,7 +7,7 @@ extension EnvironmentValues {
 
 /// Whole-session waveform (RF-2): bars mirrored around the center, drawn for the full duration so a
 /// partial waveform fills left to right. With `progress`, shows the playhead; with `onSeek`, tapping or
-/// dragging moves it. Trim handles are added later.
+/// dragging moves it. With `trimRange`, shows the trim handles.
 struct WaveformView: View {
     let waveform: WaveformData?
     /// Session duration (the waveform may still be shorter while it is computed).
@@ -17,10 +17,85 @@ struct WaveformView: View {
     var onSeek: ((TimeInterval) -> Void)?
     /// Trim mode (RF-5): handles at the range edges; outside the range is dimmed.
     var trimRange: TrimRange?
-    var onTrimStart: ((TimeInterval) -> Void)?
-    var onTrimEnd: ((TimeInterval) -> Void)?
+    var onTrim: ((TrimEdge, TimeInterval) -> Void)?
 
     @State private var width: CGFloat = 0
+
+    var body: some View {
+        WaveformCanvas(waveform: waveform, visible: 0...max(duration, 0))
+            .overlay {
+                if waveform == nil && isLoading {
+                    ProgressView()
+                }
+            }
+            .overlay {
+                if let progress {
+                    Playhead(progress: progress, visible: 0...max(duration, 0))
+                }
+            }
+            .accessibilityHidden(true)
+            .overlay {
+                WaveformAccessibility(progress: progress ?? PlaybackProgress(), duration: duration, isLoading: isLoading, onSeek: onSeek)
+            }
+            .overlay {
+                if let trimRange {
+                    TrimOverlay(range: trimRange, duration: duration) { onTrim?($0, $1) }
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .contentShape(Rectangle())
+            .gesture(seekGesture, isEnabled: onSeek != nil)
+            .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    /// Tap or drag anywhere on the waveform to move the playback position.
+    private var seekGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { value in seek(atX: value.location.x) }
+    }
+
+    private func seek(atX x: CGFloat) {
+        guard width > 0 else { return }
+        onSeek?(SessionLibraryLogic.time(xPosition: x, width: width, duration: duration))
+    }
+}
+
+/// VoiceOver element for the whole waveform (NFR-1): the playback position, moved 15 seconds by swiping up
+/// or down. Observes the position by itself so the waveform is not redrawn while playing.
+private struct WaveformAccessibility: View {
+    @ObservedObject var progress: PlaybackProgress
+    let duration: TimeInterval
+    let isLoading: Bool
+    let onSeek: ((TimeInterval) -> Void)?
+
+    var body: some View {
+        let element = Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel("Waveform")
+        if let onSeek {
+            element
+                .accessibilityValue(String(localized: "\(SessionLibraryLogic.formatPlaybackTime(progress.time)) of \(SessionLibraryLogic.formatPlaybackTime(duration))", comment: "VoiceOver: playback position of total duration"))
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: onSeek(progress.time + SessionLibraryLogic.skipInterval)
+                    case .decrement: onSeek(progress.time - SessionLibraryLogic.skipInterval)
+                    @unknown default: break
+                    }
+                }
+        } else {
+            element
+                .accessibilityValue(isLoading
+                    ? String(localized: "Loading", comment: "VoiceOver: waveform")
+                    : String(localized: "\(SessionLibraryLogic.formatPlaybackTime(duration)) long", comment: "VoiceOver: waveform duration"))
+        }
+    }
+}
+
+/// Draws the `visible` part (seconds) of a waveform in the style chosen in Settings.
+struct WaveformCanvas: View {
+    let waveform: WaveformData?
+    let visible: ClosedRange<TimeInterval>
     @Environment(\.waveformStyle) private var style
 
     private let barWidth: CGFloat = 2
@@ -28,10 +103,12 @@ struct WaveformView: View {
 
     var body: some View {
         Canvas { context, size in
-            guard let waveform, duration > 0 else { return }
+            let length = visible.upperBound - visible.lowerBound
+            guard let waveform, length > 0 else { return }
             let barCount = max(Int(size.width / (barWidth + barSpacing)), 1)
-            let bars = SessionLibraryLogic.waveformBars(waveform, visible: 0...duration, barCount: barCount)
-            let loadedBars = Int((min(waveform.duration / duration, 1) * Double(barCount)).rounded(.down))
+            let bars = SessionLibraryLogic.waveformBars(waveform, visible: visible, barCount: barCount)
+            let loadedPart = min(max((waveform.duration - visible.lowerBound) / length, 0), 1)
+            let loadedBars = Int((loadedPart * Double(barCount)).rounded(.down))
             let midY = size.height / 2
             let step = barWidth + barSpacing
             let loaded = Array(bars.prefix(loadedBars))
@@ -59,46 +136,6 @@ struct WaveformView: View {
                 context.fill(path, with: .color(.accentColor.opacity(0.85)))
             }
         }
-        .overlay {
-            if waveform == nil && isLoading {
-                ProgressView()
-            }
-        }
-        .overlay {
-            if let progress {
-                Playhead(progress: progress, duration: duration)
-            }
-        }
-        .overlay {
-            if let trimRange {
-                TrimOverlay(
-                    range: trimRange,
-                    duration: duration,
-                    onStart: { onTrimStart?($0) },
-                    onEnd: { onTrimEnd?($0) }
-                )
-            }
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .contentShape(Rectangle())
-        .gesture(seekGesture, isEnabled: onSeek != nil)
-        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
-        .accessibilityElement()
-        .accessibilityLabel("Waveform")
-        .accessibilityValue(isLoading
-            ? String(localized: "Loading", comment: "VoiceOver: waveform")
-            : String(localized: "\(SessionLibraryLogic.formatPlaybackTime(duration)) long", comment: "VoiceOver: waveform duration"))
-    }
-
-    /// Tap or drag anywhere on the waveform to move the playback position.
-    private var seekGesture: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in seek(atX: value.location.x) }
-    }
-
-    private func seek(atX x: CGFloat) {
-        guard width > 0 else { return }
-        onSeek?(SessionLibraryLogic.time(xPosition: x, width: width, duration: duration))
     }
 }
 
@@ -106,8 +143,7 @@ struct WaveformView: View {
 private struct TrimOverlay: View {
     let range: TrimRange
     let duration: TimeInterval
-    let onStart: (TimeInterval) -> Void
-    let onEnd: (TimeInterval) -> Void
+    let onChange: (TrimEdge, TimeInterval) -> Void
 
     private let handleWidth: CGFloat = 12
 
@@ -124,20 +160,16 @@ private struct TrimOverlay: View {
                     .frame(width: max(endX - startX, 2))
                     .offset(x: startX)
                     .allowsHitTesting(false)
-                handle(atX: startX, width: width, onChange: onStart)
-                handle(atX: endX, width: width, onChange: onEnd)
+                handle(.start, atX: startX, width: width)
+                handle(.end, atX: endX, width: width)
             }
         }
         .coordinateSpace(name: Self.space)
     }
 
-    private func handle(atX x: CGFloat, width: CGFloat, onChange: @escaping (TimeInterval) -> Void) -> some View {
-        RoundedRectangle(cornerRadius: 3)
-            .fill(.yellow)
+    private func handle(_ edge: TrimEdge, atX x: CGFloat, width: CGFloat) -> some View {
+        TrimHandle()
             .frame(width: handleWidth)
-            .overlay {
-                Capsule().fill(.black.opacity(0.5)).frame(width: 2, height: 16)
-            }
             // A wider invisible area makes the handle easy to grab on touch screens.
             .contentShape(Rectangle().inset(by: -10))
             .offset(x: x - handleWidth / 2)
@@ -145,27 +177,55 @@ private struct TrimOverlay: View {
             .highPriorityGesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
                     .onChanged { value in
-                        onChange(SessionLibraryLogic.time(xPosition: value.location.x, width: width, duration: duration))
+                        onChange(edge, SessionLibraryLogic.time(xPosition: value.location.x, width: width, duration: duration))
                     }
             )
-            .accessibilityHidden(true)
+            // VoiceOver: each handle moves 1 second by swiping up or down (NFR-1).
+            .accessibilityElement()
+            .accessibilityLabel(edge == .start ? Text("Start") : Text("End"))
+            .accessibilityValue(SessionLibraryLogic.formatTrimTime(range.time(of: edge)))
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: onChange(edge, range.time(of: edge) + 1)
+                case .decrement: onChange(edge, range.time(of: edge) - 1)
+                @unknown default: break
+                }
+            }
     }
 
     fileprivate static let space = "trimOverlay"
 }
 
-/// Vertical line at the playback position; the only part that redraws while playing.
-private struct Playhead: View {
+/// Yellow bar of a trim edge.
+struct TrimHandle: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 3)
+            .fill(.yellow)
+            .overlay {
+                Capsule().fill(.black.opacity(0.5)).frame(width: 2, height: 16)
+            }
+    }
+}
+
+/// Vertical line at the playback position, when it is in the `visible` part; the only part that redraws
+/// while playing.
+struct Playhead: View {
     @ObservedObject var progress: PlaybackProgress
-    let duration: TimeInterval
+    let visible: ClosedRange<TimeInterval>
 
     var body: some View {
         GeometryReader { geometry in
-            let x = SessionLibraryLogic.xPosition(time: progress.time, duration: duration, width: geometry.size.width)
-            Rectangle()
-                .fill(.primary)
-                .frame(width: 2)
-                .offset(x: x - 1)
+            if visible.contains(progress.time) {
+                let x = SessionLibraryLogic.xPosition(
+                    time: progress.time - visible.lowerBound,
+                    duration: visible.upperBound - visible.lowerBound,
+                    width: geometry.size.width
+                )
+                Rectangle()
+                    .fill(.primary)
+                    .frame(width: 2)
+                    .offset(x: x - 1)
+            }
         }
         .allowsHitTesting(false)
     }

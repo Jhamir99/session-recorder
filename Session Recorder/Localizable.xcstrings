@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ of %@" : {
+      "comment" : "VoiceOver: playback position of total duration",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
     "%@ · %@ · %@ available" : {
       "comment" : "Library storage line: sessions · used size · free space",
       "localizations" : {
@@ -923,6 +940,28 @@
         }
       }
     },
+    "Listen to the end" : {
+      "comment" : "Trim: plays the last seconds of the selection",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuchar el final"
+          }
+        }
+      }
+    },
+    "Listen to the start" : {
+      "comment" : "Trim: plays from the start of the selection",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuchar el inicio"
+          }
+        }
+      }
+    },
     "Loading" : {
       "comment" : "VoiceOver: waveform",
       "localizations" : {
@@ -1014,6 +1053,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mono · %@"
+          }
+        }
+      }
+    },
+    "Move back %@" : {
+      "comment" : "VoiceOver: trim button; the value is a time such as 1 second",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retroceder %@"
+          }
+        }
+      }
+    },
+    "Move forward %@" : {
+      "comment" : "VoiceOver: trim button; the value is a time such as 1 second",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzar %@"
           }
         }
       }
@@ -1929,6 +1990,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar en Finder"
+          }
+        }
+      }
+    },
+    "Shows this part of the waveform enlarged." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra esta parte de la forma de onda ampliada."
           }
         }
       }

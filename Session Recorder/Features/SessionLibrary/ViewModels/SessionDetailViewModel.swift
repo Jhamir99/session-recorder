@@ -23,6 +23,9 @@ final class SessionDetailViewModel: ObservableObject {
     @Published private(set) var isPlaybackBlocked = false
     /// Trim mode (RF-5): the selected range, nil when not trimming.
     @Published var trimRange: TrimRange?
+    /// Edge shown in the zoomed waveform while trimming, and the part of the session it shows.
+    @Published var trimEdge: TrimEdge?
+    @Published var trimZoomWindow: ClosedRange<TimeInterval> = 0...0
     @Published var isSavingTrim = false
     /// Shown as an alert when saving the trimmed session fails.
     @Published var trimErrorMessage: String?
@@ -119,7 +122,7 @@ final class SessionDetailViewModel: ObservableObject {
 
     /// Previews only (see SessionLibraryViewModel+Preview).
     func applyPreview(waveform: WaveformData?, isWaveformComplete: Bool, isPlaying: Bool, isPlayable: Bool,
-                      isPlaybackBlocked: Bool, position: TimeInterval, trimRange: TrimRange?) {
+                      isPlaybackBlocked: Bool, position: TimeInterval, trimRange: TrimRange?, trimEdge: TrimEdge? = nil) {
         isPreview = true
         self.waveform = waveform
         self.isWaveformComplete = isWaveformComplete
@@ -127,6 +130,7 @@ final class SessionDetailViewModel: ObservableObject {
         self.isPlayable = isPlayable
         self.isPlaybackBlocked = isPlaybackBlocked
         self.trimRange = trimRange
+        selectTrimEdge(trimEdge)
         progress.time = position
     }
 

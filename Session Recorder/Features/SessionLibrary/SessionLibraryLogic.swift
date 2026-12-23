@@ -6,6 +6,10 @@ nonisolated enum SessionLibraryLogic {
     /// Characters not allowed in session (file) names (RF-3).
     static let invalidNameCharacters: Set<Character> = ["/", ":"]
     static let minimumTrimDuration: TimeInterval = 1
+    /// Seconds shown in the zoomed waveform while trimming (RF-5): about 0.1 s per point on iPhone.
+    static let trimZoomSeconds: TimeInterval = 30
+    /// Seconds played before the end when listening to the end of the selection (RF-5).
+    static let trimEndPreviewSeconds: TimeInterval = 5
     static let skipInterval: TimeInterval = 15
     /// FLAC/ALAC are typically 50–70 % of PCM for music; used for the "About" estimate (RF-6).
     static let losslessCompressionRatio = 0.6
@@ -78,6 +82,18 @@ nonisolated enum SessionLibraryLogic {
 
     static func isValidTrim(_ range: TrimRange, duration: TimeInterval) -> Bool {
         range.start >= 0 && range.end <= duration && range.duration >= minimumTrimDuration
+    }
+
+    /// Part of the session in the zoomed waveform: centered on `time`, kept inside the session.
+    static func trimZoomWindow(around time: TimeInterval, duration: TimeInterval) -> ClosedRange<TimeInterval> {
+        let length = min(trimZoomSeconds, max(duration, 0))
+        let start = min(max(time - length / 2, 0), max(duration, 0) - length)
+        return start...(start + length)
+    }
+
+    /// Trim time moved by a button, on a whole tenth like the time shown.
+    static func nudgedTrimTime(_ time: TimeInterval, by seconds: TimeInterval) -> TimeInterval {
+        ((time + seconds) * 10).rounded() / 10
     }
 
     /// First frame and frame count of the range at `sampleRate`, within `totalFrames`.

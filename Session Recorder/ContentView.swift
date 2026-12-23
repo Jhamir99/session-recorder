@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var removingSessionName: String?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
 
     init(
@@ -217,87 +218,13 @@ struct ContentView: View {
 
     private var recordTab: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 8) {
-                AudioSourceSummaryRow(
-                    qualityLabel: recordingViewModel.quality?.label,
-                    isLocked: recordingViewModel.state.hasActiveRecording
-                ) { isShowingSourceSheet = true }
-
-                // USB-C note: built-in microphone and no external device (first-use RF-6).
-                if AudioAccessLogic.showsExternalDeviceNote(
-                    access: audioAccess,
-                    selectedDevice: audioSourceViewModel.selectedDevice,
-                    devices: audioSourceViewModel.rawDevices,
-                    hasActiveRecording: recordingViewModel.state.hasActiveRecording
-                ) {
-                    Label("For the best quality, connect your mixer or audio interface over USB-C.", systemImage: "cable.connector")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+            recordLayout
+                .navigationTitle("Record")
+                #if os(iOS)
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) { settingsButton }
                 }
-
-                if audioAccess != .allowed {
-                    // In place of the meters while audio input is not allowed (first-use RF-3).
-                    AudioAccessNoticeView(
-                        access: audioAccess,
-                        onAllow: firstUseViewModel.requestAccess,
-                        onOpenSettings: firstUseViewModel.openSettings
-                    )
-                    .padding(.top, 8)
-                } else if recordingViewModel.meteredChannelCount > 0 {
-                    LiveLevelMetersView(
-                        meters: recordingViewModel.meters,
-                        style: settingsStore.settings.meterStyle,
-                        onTap: recordingViewModel.resetHeldPeaks
-                    )
-                        .padding(.top, 8)
-                }
-
-                if recordingViewModel.state.hasActiveRecording {
-                    RecordingStatusView(state: recordingViewModel.state, liveInfo: recordingViewModel.liveInfo)
-                        .padding(.top, 16)
-                }
-
-                // Source changed by itself (device connected or disconnected), with the other notices.
-                if let message = audioSourceViewModel.recordTabMessage {
-                    let severity: RecordingNotice.Severity = message.kind == .deviceDisconnected ? .warning : .success
-                    noticeBox(severity) {
-                        noticeRow(message.text, severity: severity, onDismiss: audioSourceViewModel.dismissRecordTabMessage)
-                    }
-                }
-
-                if let notice = recordingViewModel.notice {
-                    if let sessionName = notice.sessionName, isListed(notice) {
-                        savedNoticeView(notice, sessionName: sessionName)
-                    } else {
-                        noticeBox(notice.severity) { recordingNoticeView(notice) }
-                    }
-                }
-
-                if recordingViewModel.showsDoNotDisturbTip {
-                    doNotDisturbTip
-                }
-
-
-                Spacer(minLength: 0)
-
-                // Pinned at the bottom so it stays visible regardless of device/channel count.
-                RecordingControlsView(
-                    state: recordingViewModel.state,
-                    canRecord: recordingViewModel.canRecord,
-                    canResume: recordingViewModel.canResume,
-                    onRecord: recordingViewModel.startRecording,
-                    onPause: recordingViewModel.pauseRecording,
-                    onResume: recordingViewModel.resumeRecording,
-                    onStop: recordingViewModel.stopRecording
-                )
-            }
-            .padding()
-            .navigationTitle("Record")
-            #if os(iOS)
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) { settingsButton }
-            }
-            #endif
+                #endif
         }
         .sheet(isPresented: $isShowingSourceSheet) {
             sourceSheet
@@ -316,6 +243,132 @@ struct ContentView: View {
         } message: { _ in
             Text(libraryViewModel.deleteConfirmation.message)
         }
+    }
+
+    /// The controls stay visible at the bottom; the rest scrolls when it does not fit (large text, several
+    /// notices). iPhone in landscape: two columns, with the time and the controls on the right.
+    @ViewBuilder
+    private var recordLayout: some View {
+        if isShortScreen {
+            HStack(spacing: 0) {
+                recordScroll {
+                    recordSource
+                    recordNotices
+                }
+                VStack(spacing: 0) {
+                    recordScroll { recordStatus }
+                    recordControls
+                }
+            }
+        } else {
+            VStack(spacing: 0) {
+                recordScroll {
+                    recordSource
+                    recordStatus
+                    recordNotices
+                }
+                recordControls
+            }
+        }
+    }
+
+    private var isShortScreen: Bool {
+        #if os(iOS)
+        verticalSizeClass == .compact
+        #else
+        false
+        #endif
+    }
+
+    private func recordScroll<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8, content: content)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    /// Source row and level meters (or why audio input is not available).
+    @ViewBuilder
+    private var recordSource: some View {
+        AudioSourceSummaryRow(
+            qualityLabel: recordingViewModel.quality?.label,
+            isLocked: recordingViewModel.state.hasActiveRecording
+        ) { isShowingSourceSheet = true }
+
+        // USB-C note: built-in microphone and no external device (first-use RF-6).
+        if AudioAccessLogic.showsExternalDeviceNote(
+            access: audioAccess,
+            selectedDevice: audioSourceViewModel.selectedDevice,
+            devices: audioSourceViewModel.rawDevices,
+            hasActiveRecording: recordingViewModel.state.hasActiveRecording
+        ) {
+            Label("For the best quality, connect your mixer or audio interface over USB-C.", systemImage: "cable.connector")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+
+        if audioAccess != .allowed {
+            // In place of the meters while audio input is not allowed (first-use RF-3).
+            AudioAccessNoticeView(
+                access: audioAccess,
+                onAllow: firstUseViewModel.requestAccess,
+                onOpenSettings: firstUseViewModel.openSettings
+            )
+            .padding(.top, 8)
+        } else if recordingViewModel.meteredChannelCount > 0 {
+            LiveLevelMetersView(
+                meters: recordingViewModel.meters,
+                style: settingsStore.settings.meterStyle,
+                onTap: recordingViewModel.resetHeldPeaks
+            )
+            .padding(.top, 8)
+        }
+    }
+
+    @ViewBuilder
+    private var recordStatus: some View {
+        if recordingViewModel.state.hasActiveRecording {
+            RecordingStatusView(state: recordingViewModel.state, liveInfo: recordingViewModel.liveInfo)
+                .padding(.top, isShortScreen ? 0 : 16)
+        }
+    }
+
+    @ViewBuilder
+    private var recordNotices: some View {
+        // Source changed by itself (device connected or disconnected), with the other notices.
+        if let message = audioSourceViewModel.recordTabMessage {
+            let severity: RecordingNotice.Severity = message.kind == .deviceDisconnected ? .warning : .success
+            noticeBox(severity) {
+                noticeRow(message.text, severity: severity, onDismiss: audioSourceViewModel.dismissRecordTabMessage)
+            }
+        }
+
+        if let notice = recordingViewModel.notice {
+            if let sessionName = notice.sessionName, isListed(notice) {
+                savedNoticeView(notice, sessionName: sessionName)
+            } else {
+                noticeBox(notice.severity) { recordingNoticeView(notice) }
+            }
+        }
+
+        if recordingViewModel.showsDoNotDisturbTip {
+            doNotDisturbTip
+        }
+    }
+
+    private var recordControls: some View {
+        RecordingControlsView(
+            state: recordingViewModel.state,
+            canRecord: recordingViewModel.canRecord,
+            canResume: recordingViewModel.canResume,
+            onRecord: recordingViewModel.startRecording,
+            onPause: recordingViewModel.pauseRecording,
+            onResume: recordingViewModel.resumeRecording,
+            onStop: recordingViewModel.stopRecording
+        )
+        .padding([.horizontal, .bottom])
     }
 
     /// False when the session went to the App Folder while the library lists the chosen folder (e.g. it is

@@ -45,6 +45,44 @@ struct SessionLibraryLogicTests {
         #expect(frames.count == 52_000)
     }
 
+    @Test func trimZoomStaysInsideTheSession() {
+        #expect(SessionLibraryLogic.trimZoomWindow(around: 100, duration: 7200) == 85...115)
+        #expect(SessionLibraryLogic.trimZoomWindow(around: 0, duration: 7200) == 0...30)
+        #expect(SessionLibraryLogic.trimZoomWindow(around: 7200, duration: 7200) == 7170...7200)
+        #expect(SessionLibraryLogic.trimZoomWindow(around: 5, duration: 12) == 0...12)
+    }
+
+    /// Repeated steps must change the time shown every time.
+    @Test func trimButtonsMoveInWholeTenths() {
+        var time: TimeInterval = 10
+        var shown: [String] = []
+        for _ in 0..<5 {
+            time = SessionLibraryLogic.nudgedTrimTime(time, by: 0.1)
+            shown.append(SessionLibraryLogic.formatTrimTime(time))
+        }
+        #expect(shown == ["0:10.1", "0:10.2", "0:10.3", "0:10.4", "0:10.5"])
+    }
+
+    @Test func adjustingAnEdgeKeepsTheSelectionValid() {
+        let detail = SessionDetailViewModel.preview(trimRange: TrimRange(start: 100, end: 200))
+        detail.nudgeTrimEdge(by: 1)
+        #expect(detail.trimRange == TrimRange(start: 100, end: 200))
+
+        detail.selectTrimEdge(.start)
+        #expect(detail.trimZoomWindow == 85...115)
+        detail.setTrimTime(112, for: .start, keepsZoom: true)
+        #expect(detail.trimZoomWindow == 85...115)
+        detail.nudgeTrimEdge(by: -1)
+        #expect(detail.trimRange == TrimRange(start: 111, end: 200))
+        #expect(detail.trimZoomWindow == 96...126)
+
+        detail.setTrimTime(50, for: .end)
+        #expect(detail.trimRange == TrimRange(start: 111, end: 111))
+        #expect(detail.trimEdge == .end)
+        detail.cancelTrim()
+        #expect(detail.trimEdge == nil)
+    }
+
     @Test func sortsByDateAndByName() {
         func item(_ name: String, date: TimeInterval) -> SessionItem {
             SessionItem(url: URL(filePath: "/\(name).caf"), name: name, recordedDate: Date(timeIntervalSince1970: date), fileSizeBytes: 0, audio: .loading)

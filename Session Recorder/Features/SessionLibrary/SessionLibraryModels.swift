@@ -157,6 +157,19 @@ nonisolated struct TrimRange: Equatable {
     var end: TimeInterval
 
     var duration: TimeInterval { end - start }
+
+    func time(of edge: TrimEdge) -> TimeInterval {
+        switch edge {
+        case .start: start
+        case .end: end
+        }
+    }
+}
+
+/// Edge of the selection being adjusted in the zoomed waveform (RF-5).
+nonisolated enum TrimEdge {
+    case start
+    case end
 }
 
 /// Waveform overview: one peak per `1 / peaksPerSecond` seconds, 0...1 (max of all channels) (RF-2).
