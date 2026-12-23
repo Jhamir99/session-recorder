@@ -47,7 +47,7 @@ Typical use is a long DJ set: tap Record, do not touch the device until the end,
 - All windows shall show and control the same countdown.
 
 ### RF-6: Setting
-- Settings > Recording shall contain **Countdown before recording**, with a short hint, where the user can enter any whole number of seconds from **0 to 60**. With 0 the hint says that the countdown is **off**.
+- Settings > Recording shall contain **Countdown**, on one line with a short hint below, where the user can enter any whole number of seconds from **0 to 60**. With 0 the hint says **Off**.
 - Default: **3 seconds**, also for people who already use the app.
 - A number above 60 becomes 60. If the field is left empty, the last valid value is kept.
 - The value shall be saved on the device with the other settings. A change made during a countdown applies from the next recording.
