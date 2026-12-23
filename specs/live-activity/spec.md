@@ -60,7 +60,7 @@ Session Recorder is used for long DJ sets: the user presses Record and does not 
 
 ### RF-8: Turning it on and off
 - Settings › Recording shall have a **Live Activity** option (iPhone/iPad only). It is off until the user turns it on. Changing it during a recording applies at once.
-- The first time the app can record (audio input allowed, after the first-use explanation), the system shall ask once, on one screen, whether to turn it on: **Turn On** / **Not Now**. Users who already had the app are asked once too, the next time they open it.
+- The first time the app can record (audio input allowed, after the first-use explanation), the system shall ask once, with a system alert, whether to turn it on: **Turn On** / **Not Now**. Users who already had the app are asked once too, the next time they open it.
 - It shall not ask during a recording, or while Live Activities are turned off for the app in iOS Settings.
 - When the option is on but iOS Settings does not allow it, the option shall say so and offer **Open Settings**.
 - The choice is saved with the other settings on the device.
@@ -103,7 +103,7 @@ Session Recorder is used for long DJ sets: the user presses Record and does not 
 - **2026-12-23 (Jhamir):** build it as a new feature with state, elapsed time and clipping on the Lock Screen and Dynamic Island; tapping opens the app; no Stop button in the first version.
 - **2026-12-23 (Jhamir), clipping:** `CLIP` stays with the time of the last clip until the recording ends.
 - **2026-12-23 (Jhamir), automatic pause:** light up the screen without sound. A sound could be sent to the mixer, because iOS can use the connected USB-C device as the audio output.
-- **2026-12-23 (Jhamir):** an option in Settings, and a question the first time the user enters, so that users turn it on themselves.
+- **2026-12-23 (Jhamir):** an option in Settings, and a question the first time the user enters, so that users turn it on themselves. The question is an alert, because the first-use explanation already fills the screen.
 
 ## Open Questions
 - None.

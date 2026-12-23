@@ -7,7 +7,7 @@ Source: `specs/live-activity/spec.md`, `specs/live-activity/plan.md`.
 - [x] **T3 — Service and recording connection** (RF-1, RF-3–RF-5, RF-7)
 - [x] **T4 — Option in Settings and one-time question** (RF-8)
 - [x] **T5 — English and Spanish texts, docs** (NFR-4, C2)
-- [ ] **T6 — CI passes** (macOS build, unit tests)
+- [x] **T6 — CI passes** (macOS build, unit tests)
 - [ ] **T7 — Real iPhone** (before merging)
   - First: record, lock, wait more than 1 minute, then clip and unplug the mixer. `CLIP` and `PAUSED` must appear while locked. If they do not, stop and review the scope.
   - The alert lights up the screen without any sound, also through the mixer.

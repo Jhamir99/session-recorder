@@ -10,11 +10,10 @@
 | `Features/LiveActivity/RecordingActivityLogic.swift` | Create | Pure rules: content, clip update rate, renewal, when to ask | RF-1–RF-3, RF-7, RF-8 |
 | `Features/LiveActivity/RecordingActivityService.swift` | Create | ActivityKit boundary: start, update, end, renew, remove | RF-1, RF-4, RF-5, RF-7 |
 | `Features/LiveActivity/Silence.wav` | Create | Alert without an audible sound | RF-4 |
-| `Features/LiveActivity/Views/LiveActivityOfferView.swift` | Create | One-time question | RF-8 |
 | `Features/Recording/ViewModels/RecordingViewModel+LiveActivity.swift` | Create | Connects recording changes to the service (no-op on Mac) | RF-1–RF-5 |
 | `Session RecorderWidgets/` | Create | Extension: Lock Screen and Dynamic Island views, texts | RF-2, RF-6 |
 | `RecordingViewModel.swift`, `+Interruptions.swift` | Modify | Calls at start, pause, resume, stop, clip and app activation | RF-1–RF-5 |
-| `ContentView.swift`, `SettingsView.swift`, `AppSettingsModels.swift` | Modify | Tap opens Record; question; option | RF-6, RF-8 |
+| `ContentView.swift`, `SettingsView.swift`, `AppSettingsModels.swift` | Modify | Tap opens Record; one-time alert; option | RF-6, RF-8 |
 
 ## 2) Technical decisions
 | Decision | Rejected alternative |

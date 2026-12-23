@@ -211,16 +211,6 @@
         }
       }
     },
-    "A Live Activity shows that you are still recording, for how long, and whether it clipped, without unlocking." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una Actividad en Vivo muestra que sigues grabando, cuánto tiempo llevas y si ha habido clipping, sin desbloquear."
-          }
-        }
-      }
-    },
     "AAC bitrate" : {
       "localizations" : {
         "es" : {
@@ -1832,12 +1822,12 @@
         }
       }
     },
-    "See your recording on the Lock Screen" : {
+    "See that you are still recording, for how long, and whether it clipped, without unlocking. You can change this later in Settings." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mira tu grabación en la pantalla bloqueada"
+            "value" : "Verás que sigues grabando, cuánto tiempo llevas y si ha habido clipping, sin desbloquear. Puedes cambiarlo más tarde en Ajustes."
           }
         }
       }
@@ -1991,6 +1981,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar en Finder"
+          }
+        }
+      }
+    },
+    "Show Recordings on the Lock Screen?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Mostrar las grabaciones en la pantalla bloqueada?"
           }
         }
       }
@@ -2553,16 +2553,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forma de onda"
-          }
-        }
-      }
-    },
-    "You can change this later in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puedes cambiarlo más tarde en Ajustes."
           }
         }
       }

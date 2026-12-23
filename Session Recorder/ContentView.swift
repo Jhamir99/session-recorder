@@ -82,11 +82,12 @@ struct ContentView: View {
         .sheet(isPresented: showsExplanationSheet) { explanation }
         #if os(iOS)
         .fullScreenCover(isPresented: showsExplanationFullScreen) { explanation }
-        .sheet(isPresented: $isShowingLiveActivityOffer) {
-            LiveActivityOfferView(
-                onTurnOn: { answerLiveActivityOffer(true) },
-                onNotNow: { answerLiveActivityOffer(false) }
-            )
+        // Asked once (live-activity RF-8).
+        .alert("Show Recordings on the Lock Screen?", isPresented: $isShowingLiveActivityOffer) {
+            Button("Not Now", role: .cancel) { settingsStore.settings.liveActivity = false }
+            Button("Turn On") { settingsStore.settings.liveActivity = true }
+        } message: {
+            Text("See that you are still recording, for how long, and whether it clipped, without unlocking. You can change this later in Settings.")
         }
         // After the audio-input prompt was answered (live-activity RF-8).
         .onChange(of: audioSourceViewModel.permissionState) { offerLiveActivityIfNeeded() }
@@ -210,11 +211,6 @@ struct ContentView: View {
             hasActiveRecording: recordingViewModel.state.hasActiveRecording
         ) else { return }
         isShowingLiveActivityOffer = true
-    }
-
-    private func answerLiveActivityOffer(_ isOn: Bool) {
-        settingsStore.settings.liveActivity = isOn
-        isShowingLiveActivityOffer = false
     }
     #endif
 
