@@ -43,7 +43,7 @@ Session Recorder needs access to audio input (the mixer/interface or the built-i
 - The first-use explanation shall not block the Sessions tab after **Not Now**.
 
 ### RF-6: No external device note
-- When audio input is allowed, the selected source is the built-in microphone, and no external (USB) device is connected, the Record tab shall show a short note under the source row: "For the best quality, connect your mixer or audio interface over USB-C."
+- When audio input is allowed, the selected source is the built-in microphone, and no external (USB) device is connected, the Record tab shall show a short note under the source row: "For the best quality, connect your mixer or audio interface over USB-C." On iPhone in landscape, a notice on the Record tab takes the place of this note.
 - The note shall disappear as soon as an external device is connected and selected (audio-devices-list RF-7), and shall not appear while a recording exists.
 - The note shall not be shown on a Mac without a built-in microphone in use (for example, when another input device is selected).
 

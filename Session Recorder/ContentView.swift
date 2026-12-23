@@ -281,12 +281,32 @@ struct ContentView: View {
     }
 
     private func recordScroll<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8, content: content)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8, content: content)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            // A new notice must be seen even when it does not fit (does nothing when everything fits).
+            .onChange(of: recordingViewModel.notice?.id) { _, id in
+                if id != nil { showNotices(proxy) }
+            }
+            .onChange(of: audioSourceViewModel.recordTabMessage?.id) { _, id in
+                if id != nil { showNotices(proxy) }
+            }
         }
-        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private static let noticesID = "notices"
+
+    private func showNotices(_ proxy: ScrollViewProxy) {
+        // After the notice is laid out.
+        Task { withAnimation { proxy.scrollTo(Self.noticesID, anchor: .bottom) } }
+    }
+
+    private var hasNotice: Bool {
+        recordingViewModel.notice != nil || audioSourceViewModel.recordTabMessage != nil
     }
 
     /// Source row and level meters (or why audio input is not available).
@@ -297,8 +317,9 @@ struct ContentView: View {
             isLocked: recordingViewModel.state.hasActiveRecording
         ) { isShowingSourceSheet = true }
 
-        // USB-C note: built-in microphone and no external device (first-use RF-6).
-        if AudioAccessLogic.showsExternalDeviceNote(
+        // USB-C note: built-in microphone and no external device (first-use RF-6). In landscape a notice takes
+        // its place.
+        if !(isShortScreen && hasNotice), AudioAccessLogic.showsExternalDeviceNote(
             access: audioAccess,
             selectedDevice: audioSourceViewModel.selectedDevice,
             devices: audioSourceViewModel.rawDevices,
@@ -335,27 +356,29 @@ struct ContentView: View {
         }
     }
 
-    @ViewBuilder
     private var recordNotices: some View {
-        // Source changed by itself (device connected or disconnected), with the other notices.
-        if let message = audioSourceViewModel.recordTabMessage {
-            let severity: RecordingNotice.Severity = message.kind == .deviceDisconnected ? .warning : .success
-            noticeBox(severity) {
-                noticeRow(message.text, severity: severity, onDismiss: audioSourceViewModel.dismissRecordTabMessage)
+        VStack(alignment: .leading, spacing: 8) {
+            // Source changed by itself (device connected or disconnected), with the other notices.
+            if let message = audioSourceViewModel.recordTabMessage {
+                let severity: RecordingNotice.Severity = message.kind == .deviceDisconnected ? .warning : .success
+                noticeBox(severity) {
+                    noticeRow(message.text, severity: severity, onDismiss: audioSourceViewModel.dismissRecordTabMessage)
+                }
+            }
+
+            if let notice = recordingViewModel.notice {
+                if let sessionName = notice.sessionName, isListed(notice) {
+                    savedNoticeView(notice, sessionName: sessionName)
+                } else {
+                    noticeBox(notice.severity) { recordingNoticeView(notice) }
+                }
+            }
+
+            if recordingViewModel.showsDoNotDisturbTip {
+                doNotDisturbTip
             }
         }
-
-        if let notice = recordingViewModel.notice {
-            if let sessionName = notice.sessionName, isListed(notice) {
-                savedNoticeView(notice, sessionName: sessionName)
-            } else {
-                noticeBox(notice.severity) { recordingNoticeView(notice) }
-            }
-        }
-
-        if recordingViewModel.showsDoNotDisturbTip {
-            doNotDisturbTip
-        }
+        .id(Self.noticesID)
     }
 
     private var recordControls: some View {
