@@ -28,10 +28,12 @@ enum RecordingPauseReason: Equatable {
 
 enum RecordingState: Equatable {
     case idle
+    /// Whole seconds left before the recording starts (recording-countdown RF-1). There is no file yet.
+    case countdown(secondsLeft: Int)
     case recording
     case paused(RecordingPauseReason)
 
-    /// True while a recording file exists (recording or paused): the source is locked.
+    /// True while recording, paused or counting down to a recording: the source is locked.
     var hasActiveRecording: Bool {
         self != .idle
     }
@@ -73,6 +75,10 @@ struct RecordingNotice: Identifiable, Equatable {
         case savedInAppFolder(sessionName: String)
         case recovered(sessionName: String)
         case startFailed(RecordingStartError)
+        /// The device disconnected during the countdown (recording-countdown RF-4).
+        case countdownDisconnected(deviceName: String)
+        /// A call or another app took the audio input during the countdown (recording-countdown RF-4).
+        case countdownInterrupted
         case deviceDisconnected(deviceName: String)
         case interrupted
         /// The interruption ended but the recording did not continue by itself.
@@ -104,7 +110,7 @@ struct RecordingNotice: Identifiable, Equatable {
 
     var severity: Severity {
         switch kind {
-        case .startFailed, .storageFull, .recordingFailed, .saveFailed, .noAudio:
+        case .startFailed, .countdownDisconnected, .countdownInterrupted, .storageFull, .recordingFailed, .saveFailed, .noAudio:
             .error
         case .savedInAppFolder, .deviceDisconnected, .interrupted, .interruptionEnded, .lowStorageWarning, .timeLimitReached(_, nil):
             .warning
@@ -122,7 +128,7 @@ struct RecordingNotice: Identifiable, Equatable {
             name
         case .timeLimitReached(_, let name), .recordingFailed(let name):
             name
-        case .startFailed, .deviceDisconnected, .interrupted, .interruptionEnded, .noAudio, .lowStorageWarning, .saving, .saveFailed:
+        case .startFailed, .countdownDisconnected, .countdownInterrupted, .deviceDisconnected, .interrupted, .interruptionEnded, .noAudio, .lowStorageWarning, .saving, .saveFailed:
             nil
         }
     }
@@ -145,6 +151,10 @@ struct RecordingNotice: Identifiable, Equatable {
             String(localized: "The audio device is not available. Check the connection and try again.", comment: "Recording notice")
         case .startFailed(.cannotCreateFile):
             String(localized: "The recording file could not be created.", comment: "Recording notice")
+        case .countdownDisconnected(let deviceName):
+            String(localized: "\(deviceName) disconnected. The recording did not start.", comment: "Recording notice")
+        case .countdownInterrupted:
+            String(localized: "The recording did not start because a call or another app took the audio input.", comment: "Recording notice")
         case .deviceDisconnected(let deviceName):
             String(localized: "\(deviceName) disconnected. Recording paused.", comment: "Recording notice")
         case .interrupted:

@@ -38,6 +38,10 @@ extension RecordingViewModel {
         preview(levels: [ChannelLevel(peak: 1, isClipping: true)])
     }
 
+    static var previewCountdown: RecordingViewModel {
+        preview(state: .countdown(secondsLeft: 3))
+    }
+
     static var previewRecording: RecordingViewModel {
         preview(state: .recording, elapsedSeconds: 3725, showsDoNotDisturbTip: true)
     }

@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ disconnected. The recording did not start." : {
+      "comment" : "Recording notice",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se desconectó. La grabación no ha empezado."
+          }
+        }
+      }
+    },
     "%@ · %@ · %@ available" : {
       "comment" : "Library storage line: sessions · used size · free space",
       "localizations" : {
@@ -470,6 +481,17 @@
         }
       }
     },
+    "Cancel Countdown" : {
+      "comment" : "Recording menu",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar cuenta atrás"
+          }
+        }
+      }
+    },
     "Channel" : {
       "localizations" : {
         "es" : {
@@ -580,6 +602,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuo"
+          }
+        }
+      }
+    },
+    "Countdown before recording" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta atrás antes de grabar"
           }
         }
       }
@@ -1310,6 +1342,16 @@
         }
       }
     },
+    "Off. Recording starts as soon as you tap Record." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivada. La grabación empieza en cuanto tocas Grabar."
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "es" : {
@@ -1540,6 +1582,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grabación en pausa, %@"
+          }
+        }
+      }
+    },
+    "Recording starts in" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación empieza en"
+          }
+        }
+      }
+    },
+    "Recording starts in %lld seconds" : {
+      "comment" : "VoiceOver: countdown before recording",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación empieza en %lld segundos"
+          }
+        }
+      }
+    },
+    "Recording starts in 1 second" : {
+      "comment" : "VoiceOver: countdown before recording",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación empieza en 1 segundo"
           }
         }
       }
@@ -1776,6 +1850,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guardando la sesión…"
+          }
+        }
+      }
+    },
+    "Seconds to wait after you tap Record. 0 turns it off." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segundos de espera después de tocar Grabar. Con 0 se desactiva."
           }
         }
       }
@@ -2153,6 +2237,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El formato que se usa por defecto al compartir una sesión. Puedes cambiarlo antes de compartir."
+          }
+        }
+      }
+    },
+    "The recording did not start because a call or another app took the audio input." : {
+      "comment" : "Recording notice",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación no ha empezado porque una llamada u otra app ocupó la entrada de audio."
           }
         }
       }

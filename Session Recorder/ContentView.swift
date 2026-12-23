@@ -143,6 +143,8 @@ struct ContentView: View {
     /// Same rules as the Space menu item: recording first, otherwise the open session; never behind a dialog.
     private func handleSpaceKey() -> Bool {
         guard !libraryViewModel.hasOpenDialog, !isShowingSourceSheet else { return false }
+        // Nothing to pause yet; used anyway, so Space does not press a focused button.
+        if case .countdown = recordingViewModel.state { return true }
         if recordingViewModel.state.hasActiveRecording {
             guard recordingViewModel.state == .recording || recordingViewModel.canResume else { return false }
             recordingViewModel.togglePauseFromKeyboard()
@@ -286,6 +288,7 @@ struct ContentView: View {
                     canRecord: recordingViewModel.canRecord,
                     canResume: recordingViewModel.canResume,
                     onRecord: recordingViewModel.startRecording,
+                    onCancelCountdown: recordingViewModel.cancelCountdown,
                     onPause: recordingViewModel.pauseRecording,
                     onResume: recordingViewModel.resumeRecording,
                     onStop: recordingViewModel.stopRecording
@@ -463,7 +466,7 @@ struct ContentView: View {
             isRecordingActive: recordingViewModel.state.hasActiveRecording,
             onOpenSettings: { isShowingSettings = true }
         ) {
-            // REC/PAUSED stays visible while a recording exists (recording RF-4).
+            // REC/PAUSED or the countdown stays visible while a recording exists (recording RF-4).
             if recordingViewModel.state.hasActiveRecording {
                 RecordingIndicator(
                     state: recordingViewModel.state,
@@ -482,6 +485,10 @@ struct ContentView: View {
 
 #Preview("Idle, mono clipping") {
     ContentView(audioSourceViewModel: .previewMono, recordingViewModel: .previewIdleMonoClipping)
+}
+
+#Preview("Countdown") {
+    ContentView(audioSourceViewModel: .previewStereo, recordingViewModel: .previewCountdown)
 }
 
 #Preview("Recording, DND tip") {

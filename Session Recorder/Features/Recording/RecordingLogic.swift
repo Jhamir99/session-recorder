@@ -155,6 +155,18 @@ enum RecordingLogic {
         return max(0, min(1, 1 - decibels / meterFloorDecibels))
     }
 
+    // MARK: Countdown (recording-countdown)
+
+    /// Cancel appears where Record was: a quick second tap on Record must not cancel the countdown.
+    static let countdownCancelDelaySeconds: TimeInterval = 0.5
+
+    /// `Recording starts in 3 seconds`, for VoiceOver.
+    static func formatCountdown(_ seconds: Int) -> String {
+        seconds == 1
+            ? String(localized: "Recording starts in 1 second", comment: "VoiceOver: countdown before recording")
+            : String(localized: "Recording starts in \(seconds) seconds", comment: "VoiceOver: countdown before recording")
+    }
+
     // MARK: Formatting (RF-4)
 
     /// `H:MM:SS`.

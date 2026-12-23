@@ -35,6 +35,21 @@ nonisolated enum SettingsLogic {
         return .success(prefix)
     }
 
+    // MARK: Countdown before recording (recording-countdown RF-6)
+
+    static let maximumCountdownSeconds = 60
+
+    static func clampedCountdown(_ seconds: Int) -> Int {
+        min(max(seconds, 0), maximumCountdownSeconds)
+    }
+
+    /// Seconds typed by the user, limited to the maximum; nil when it is not a whole number (the last valid
+    /// value is kept).
+    static func countdownSeconds(from text: String) -> Int? {
+        guard let seconds = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)), seconds >= 0 else { return nil }
+        return clampedCountdown(seconds)
+    }
+
     // MARK: Fade at pause/resume (RF-4)
 
     static func fadeFrames(_ fade: PauseFade, sampleRate: Double) -> Int {

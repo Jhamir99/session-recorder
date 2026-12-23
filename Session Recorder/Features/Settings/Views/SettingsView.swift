@@ -62,6 +62,7 @@ struct SettingsView: View {
             #if os(iOS)
             Toggle("Keep screen on while recording", isOn: $store.settings.keepScreenOn)
             #endif
+            CountdownField(seconds: $store.settings.countdownSeconds)
             NamePrefixField(prefix: $store.settings.namePrefix)
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 OptionLabel("Recording time limit", hint: "Stops and saves the recording when it reaches this length.")
@@ -180,6 +181,53 @@ private struct OptionLabel: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// Countdown before recording (recording-countdown RF-6): typed or changed with the stepper; 0 turns it off.
+private struct CountdownField: View {
+    @Binding var seconds: Int
+    @State private var text = ""
+    @FocusState private var isEditing: Bool
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            OptionLabel(
+                "Countdown before recording",
+                hint: seconds == 0
+                    ? "Off. Recording starts as soon as you tap Record."
+                    : "Seconds to wait after you tap Record. 0 turns it off."
+            )
+            Spacer(minLength: 8)
+            TextField("Countdown before recording", text: $text, prompt: Text(verbatim: "\(seconds)"))
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .frame(width: 44)
+                .focused($isEditing)
+                #if os(iOS)
+                .keyboardType(.numberPad)
+                #endif
+                .onChange(of: text) { save() }
+                .onChange(of: isEditing) { _, editing in
+                    // Empty or invalid text: show the value that was kept.
+                    if !editing { text = "\(seconds)" }
+                }
+            Stepper("Countdown before recording", value: $seconds, in: 0...SettingsLogic.maximumCountdownSeconds)
+                .labelsHidden()
+                .accessibilityValue(Text(verbatim: "\(seconds)"))
+        }
+        .onAppear { text = "\(seconds)" }
+        .onChange(of: seconds) { _, newValue in
+            if SettingsLogic.countdownSeconds(from: text) != newValue { text = "\(newValue)" }
+        }
+    }
+
+    private func save() {
+        guard let valid = SettingsLogic.countdownSeconds(from: text) else { return }
+        if valid != seconds { seconds = valid }
+        // Above the maximum: show the value that is used.
+        if let typed = Int(text), typed != valid { text = "\(valid)" }
     }
 }
 

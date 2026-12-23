@@ -46,6 +46,24 @@ struct SettingsLogicTests {
         #expect(next(0.2, after: 0.5, hold: .off) == nil)
     }
 
+    @Test func countdownAcceptsZeroToSixtySeconds() {
+        #expect(SettingsLogic.countdownSeconds(from: "0") == 0)
+        #expect(SettingsLogic.countdownSeconds(from: " 12 ") == 12)
+        #expect(SettingsLogic.countdownSeconds(from: "75") == 60)
+        for invalid in ["", "abc", "-3", "2.5"] {
+            #expect(SettingsLogic.countdownSeconds(from: invalid) == nil)
+        }
+    }
+
+    @Test func savedCountdownIsLimitedAndDefaultsToThreeSeconds() throws {
+        func countdown(_ json: String) throws -> Int {
+            try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8)).countdownSeconds
+        }
+        #expect(try countdown("{}") == 3)
+        #expect(try countdown(#"{"countdownSeconds":0}"#) == 0)
+        #expect(try countdown(#"{"countdownSeconds":600}"#) == 60)
+    }
+
     /// Settings saved by an older or newer version must never fail or reset the rest.
     @Test func unknownOrMissingSettingsUseDefaults() throws {
         let json = #"{"meterStyle":"leds","timeLimit":"twoHours","futureSetting":1}"#
@@ -59,6 +77,7 @@ struct SettingsLogicTests {
         var settings = AppSettings()
         settings.namePrefix = "Live"
         settings.keepScreenOn = false
+        settings.countdownSeconds = 10
         settings.exportDefault = .fixed(ExportChoice(format: .aac, aacBitrate: .kbps192))
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(AppSettings.self, from: data) == settings)

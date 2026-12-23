@@ -1,7 +1,5 @@
 # Spec: Recording Countdown
 
-Status: draft, waiting for approval. Nothing is implemented yet.
-
 ## Context and Goal
 Today recording starts as soon as the user taps **Record** (recording RF-3). This feature adds a short countdown between the tap and the start of the recording, so the user has time to put the phone down and get their hands back on the mixer. It is 3 seconds by default, and the user can set another number of seconds, or turn it off, in Settings.
 
@@ -34,7 +32,7 @@ Typical use is a long DJ set: tap Record, do not touch the device until the end,
 
 ### RF-3: Cancel
 - When the user cancels, the system shall return to idle at once, without a file, a session or a notice.
-- On Mac, and on iPad with a keyboard, ⌘R (shown as **Cancel Countdown** in the Recording menu) and Esc shall cancel. Space shall do nothing during the countdown.
+- On Mac, and on iPad with a keyboard, ⌘R (shown as **Cancel Countdown** in the Recording menu) shall cancel; Esc shall also cancel on the Record tab. Space shall do nothing during the countdown.
 
 ### RF-4: Problems are reported before the countdown ends
 - When the user taps Record, the system shall make the existing start checks first (permission, valid source, device available, at least 1 minute of free storage; recording RF-3). If one fails, it shall show the existing error at once and shall not count down.
@@ -49,7 +47,7 @@ Typical use is a long DJ set: tap Record, do not touch the device until the end,
 - All windows shall show and control the same countdown.
 
 ### RF-6: Setting
-- Settings > Recording shall contain **Countdown before recording**, with a short hint, where the user can enter any whole number of seconds from **0 to 60**. 0 is shown as **Off**.
+- Settings > Recording shall contain **Countdown before recording**, with a short hint, where the user can enter any whole number of seconds from **0 to 60**. With 0 the hint says that the countdown is **off**.
 - Default: **3 seconds**, also for people who already use the app.
 - A number above 60 becomes 60. If the field is left empty, the last valid value is kept.
 - The value shall be saved on the device with the other settings. A change made during a countdown applies from the next recording.
@@ -82,9 +80,13 @@ Typical use is a long DJ set: tap Record, do not touch the device until the end,
 - Locking the iPhone during the countdown still produces a recording (RF-5).
 - Unit tests cover the countdown rules and the setting; checked on a real iPhone and Mac.
 
-## Changes to Other Specs (made together with the code)
+## Changes to Other Specs
 - `specs/recording/spec.md`: RF-3 (start), RF-4 (state UI) and RF-9 (menu and shortcuts) refer to this feature.
 - `specs/settings/spec.md`: the new option in the Recording section.
 
+## Decisions (approved 2026-12-23)
+- **Buttons during the countdown:** only **Cancel**; no "Start Now".
+- **Range:** 0 to 60 seconds, 3 by default.
+
 ## Open Questions
-- Buttons during the countdown: only **Cancel** (proposed), or also **Start Now** to skip the remaining seconds.
+- None.
