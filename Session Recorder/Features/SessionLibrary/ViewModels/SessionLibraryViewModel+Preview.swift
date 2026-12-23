@@ -67,7 +67,8 @@ extension SessionDetailViewModel {
         isPlaying: Bool = false,
         isPlaybackBlocked: Bool = false,
         position: TimeInterval = 845,
-        trimRange: TrimRange? = nil
+        trimRange: TrimRange? = nil,
+        trimEdge: TrimEdge? = nil
     ) -> SessionDetailViewModel {
         let viewModel = SessionDetailViewModel(session: session)
         let duration = session.audioInfo?.duration ?? 0
@@ -83,7 +84,8 @@ extension SessionDetailViewModel {
             isPlayable: !session.isUnreadable,
             isPlaybackBlocked: isPlaybackBlocked,
             position: position,
-            trimRange: trimRange
+            trimRange: trimRange,
+            trimEdge: trimEdge
         )
         return viewModel
     }

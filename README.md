@@ -7,15 +7,17 @@ Session Recorder is an early-stage iPhone, iPad, and Mac app for DJs and musicia
 **Early development.** Implemented so far:
 
 - Audio input device selection and channel selection (mono or stereo).
-- Recording: quality per device, level meters, record/pause/resume/stop, live elapsed time/file size/remaining time, background recording, automatic save, interruption handling (disconnect, calls, low storage, recovery after a crash), and a Mac **Recording** menu.
+- Recording: quality per device, level meters, countdown before recording (3 s by default), record/pause/resume/stop, live elapsed time/file size/remaining time, background recording, automatic save, interruption handling (disconnect, calls, low storage, recovery after a crash), and a Mac **Recording** menu.
 
 - Session library: list (visible in Files on iPhone/iPad, Show in Finder on Mac), playback with waveform and lock screen controls, rename, delete (Trash on Mac), trim to a new session, and share/export as CAF, WAV, AIFF, FLAC, ALAC or AAC; Mac **Session** menu and shortcuts.
 
 - First use: a short explanation before the audio-input prompt, notices with **Allow Audio Input** / **Open Settings** when access is missing, and a note suggesting a USB-C mixer when only the built-in microphone is available.
 
-- Settings (⌘, on Mac, gear on iPhone/iPad): meter style and peak hold, fade at pause/resume, keep screen on, session name prefix, recording time limit, low-storage warning, default export format, theme and waveform style; library sort order and a storage status line.
+- Settings (⌘, on Mac, gear on iPhone/iPad): countdown before recording, meter style and peak hold, fade at pause/resume, keep screen on, session name prefix, recording time limit, low-storage warning, default export format, theme and waveform style; library sort order and a storage status line.
 
 - Sessions folder: keep sessions in the App Folder or choose any folder (On My iPhone/iPad, iCloud Drive, an external drive, any folder on Mac) so they are not deleted with the app; existing sessions can be moved; recordings fall back to the App Folder while the folder is unavailable; iCloud files are downloaded on demand; **Show in Files** (iPhone/iPad) / **Show in Finder** (Mac) from the session detail.
+
+- Live Activity (iPhone/iPad, optional): recording state, elapsed time and clipping on the Lock Screen and in the Dynamic Island.
 
 - English and Spanish (follows the system or per-app language).
 

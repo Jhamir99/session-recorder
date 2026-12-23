@@ -18,7 +18,7 @@ Session Recorder needs access to audio input (the mixer/interface or the built-i
 
 ### RF-1: First-use explanation
 - When the app opens and audio-input access has not been decided yet (the system has never asked), the system shall show a short explanation screen before any system permission prompt.
-- The screen shall explain, in plain English, that audio input is used to show input levels and record sessions from a mixer/interface or the built-in microphone, and that recordings stay on the device.
+- The screen shall explain, in plain English, that audio input is used to show input levels and record sessions from a mixer/interface or the built-in microphone, and that recordings are saved on the device or in the folder the user chooses.
 - The screen shall offer **Continue**, which shows the system permission prompt, and **Not Now**, which closes the screen without asking.
 - After the system prompt has been answered, or after **Not Now**, the explanation shall not be shown again on its own (see Decisions).
 - On iPhone the screen shall cover the app; on iPad and Mac it shall be presented as a sheet over the window.
@@ -43,7 +43,7 @@ Session Recorder needs access to audio input (the mixer/interface or the built-i
 - The first-use explanation shall not block the Sessions tab after **Not Now**.
 
 ### RF-6: No external device note
-- When audio input is allowed, the selected source is the built-in microphone, and no external (USB) device is connected, the Record tab shall show a short note under the source row: "For the best quality, connect your mixer or audio interface over USB-C."
+- When audio input is allowed, the selected source is the built-in microphone, and no external (USB) device is connected, the Record tab shall show a short note under the source row: "For the best quality, connect your mixer or audio interface over USB-C." On iPhone in landscape, a notice on the Record tab takes the place of this note.
 - The note shall disappear as soon as an external device is connected and selected (audio-devices-list RF-7), and shall not appear while a recording exists.
 - The note shall not be shown on a Mac without a built-in microphone in use (for example, when another input device is selected).
 

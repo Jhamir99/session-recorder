@@ -1,0 +1,171 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Audio device disconnected" : {
+      "comment" : "Live Activity",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo de audio desconectado"
+          }
+        }
+      }
+    },
+    "Audio error" : {
+      "comment" : "Live Activity",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error de audio"
+          }
+        }
+      }
+    },
+    "Last clip at %@" : {
+      "comment" : "Live Activity: recorded time of the most recent clip",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último clip en %@"
+          }
+        }
+      }
+    },
+    "No audio is arriving" : {
+      "comment" : "Live Activity",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No llega audio"
+          }
+        }
+      }
+    },
+    "No clipping" : {
+      "comment" : "Live Activity",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin clipping"
+          }
+        }
+      }
+    },
+    "No longer updated. Open the app to check the recording." : {
+      "comment" : "Live Activity",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya no se actualiza. Abre la app para ver la grabación."
+          }
+        }
+      }
+    },
+    "PAUSED" : {
+      "comment" : "Recording state badge",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PAUSA"
+          }
+        }
+      }
+    },
+    "Paused by a call or another app" : {
+      "comment" : "Live Activity",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pausa por una llamada u otra app"
+          }
+        }
+      }
+    },
+    "Recording" : {
+      "comment" : "VoiceOver: Live Activity state",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabando"
+          }
+        }
+      }
+    },
+    "Recording paused" : {
+      "comment" : "VoiceOver: Live Activity state",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación en pausa"
+          }
+        }
+      }
+    },
+    "Recording stopped" : {
+      "comment" : "VoiceOver: Live Activity state",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación detenida"
+          }
+        }
+      }
+    },
+    "Recording, clipped" : {
+      "comment" : "VoiceOver: Live Activity state",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabando, con clipping"
+          }
+        }
+      }
+    },
+    "STOPPED" : {
+      "comment" : "Live Activity state badge",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DETENIDA"
+          }
+        }
+      }
+    },
+    "Storage is full" : {
+      "comment" : "Live Activity",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almacenamiento lleno"
+          }
+        }
+      }
+    },
+    "Time limit reached" : {
+      "comment" : "Live Activity",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite de tiempo alcanzado"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.3"
+}

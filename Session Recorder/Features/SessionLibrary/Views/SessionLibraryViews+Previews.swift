@@ -52,6 +52,12 @@ import SwiftUI
     }
 }
 
+#Preview("Trim, adjusting the start") {
+    NavigationStack {
+        SessionDetailView(viewModel: .preview(position: 318, trimRange: TrimRange(start: 312.4, end: 3420.8), trimEdge: .start))
+    }
+}
+
 #Preview("Export, choose") {
     ExportSheet(viewModel: .preview(phase: .choosing))
 }

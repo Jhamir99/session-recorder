@@ -1,6 +1,34 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ disconnected. The recording did not start." : {
+      "comment" : "Recording notice",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se desconectó. La grabación no ha empezado."
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "comment" : "VoiceOver: playback position of total duration",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
     "%@ · %@ · %@ available" : {
       "comment" : "Library storage line: sessions · used size · free space",
       "localizations" : {
@@ -286,6 +314,28 @@
         }
       }
     },
+    "Adjust the end" : {
+      "comment" : "Trim: title of the enlarged waveform",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustar el final"
+          }
+        }
+      }
+    },
+    "Adjust the start" : {
+      "comment" : "Trim: title of the enlarged waveform",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustar el inicio"
+          }
+        }
+      }
+    },
     "Allow Audio Input" : {
       "localizations" : {
         "es" : {
@@ -399,6 +449,16 @@
         }
       }
     },
+    "Avoids a click when you pause." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evita un clic al pausar."
+          }
+        }
+      }
+    },
     "Back 15 Seconds" : {
       "localizations" : {
         "es" : {
@@ -466,6 +526,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Cancel Countdown" : {
+      "comment" : "Recording menu",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar cuenta atrás"
           }
         }
       }
@@ -580,6 +651,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuo"
+          }
+        }
+      }
+    },
+    "Countdown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta atrás"
           }
         }
       }
@@ -923,6 +1004,26 @@
         }
       }
     },
+    "Live Activities are turned off for Session Recorder in iOS Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las Actividades en Vivo están desactivadas para Session Recorder en los Ajustes de iOS."
+          }
+        }
+      }
+    },
+    "Live Activity" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad en Vivo"
+          }
+        }
+      }
+    },
     "Loading" : {
       "comment" : "VoiceOver: waveform",
       "localizations" : {
@@ -966,12 +1067,12 @@
         }
       }
     },
-    "Marks the loudest recent peak to help you avoid clipping." : {
+    "Marks the loudest recent peak." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marca el pico más alto reciente para ayudarte a evitar la saturación."
+            "value" : "Marca el pico reciente más alto."
           }
         }
       }
@@ -1014,6 +1115,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mono · %@"
+          }
+        }
+      }
+    },
+    "Move back %@" : {
+      "comment" : "VoiceOver: trim button; the value is a time such as 1 second",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retroceder %@"
+          }
+        }
+      }
+    },
+    "Move forward %@" : {
+      "comment" : "VoiceOver: trim button; the value is a time such as 1 second",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzar %@"
           }
         }
       }
@@ -1331,6 +1454,17 @@
         }
       }
     },
+    "Open Session Recorder to check it." : {
+      "comment" : "Live Activity alert text",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Session Recorder para comprobarlo."
+          }
+        }
+      }
+    },
     "Open Settings" : {
       "localizations" : {
         "es" : {
@@ -1470,6 +1604,16 @@
         }
       }
     },
+    "Plays the last %lld seconds." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproduce los últimos %lld segundos."
+          }
+        }
+      }
+    },
     "Quality" : {
       "localizations" : {
         "es" : {
@@ -1522,6 +1666,17 @@
         }
       }
     },
+    "Recording paused" : {
+      "comment" : "Live Activity alert title",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación en pausa"
+          }
+        }
+      }
+    },
     "Recording paused by a call or another app. It continues when it ends." : {
       "comment" : "Recording notice",
       "localizations" : {
@@ -1540,6 +1695,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grabación en pausa, %@"
+          }
+        }
+      }
+    },
+    "Recording starts in" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación empieza en"
+          }
+        }
+      }
+    },
+    "Recording starts in %lld seconds" : {
+      "comment" : "VoiceOver: countdown before recording",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación empieza en %lld segundos"
+          }
+        }
+      }
+    },
+    "Recording starts in 1 second" : {
+      "comment" : "VoiceOver: countdown before recording",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación empieza en 1 segundo"
           }
         }
       }
@@ -1594,6 +1781,16 @@
         }
       }
     },
+    "Recording time left." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo de grabación restante."
+          }
+        }
+      }
+    },
     "Recording time limit" : {
       "localizations" : {
         "es" : {
@@ -1632,16 +1829,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Eliminar"
-          }
-        }
-      }
-    },
-    "Removes the click when you pause and resume a recording." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina el clic al pausar y reanudar una grabación."
           }
         }
       }
@@ -1776,6 +1963,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guardando la sesión…"
+          }
+        }
+      }
+    },
+    "See that you are still recording, for how long, and whether it clipped, without unlocking. You can change this later in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verás que sigues grabando, cuánto tiempo llevas y si ha habido clipping, sin desbloquear. Puedes cambiarlo más tarde en Ajustes."
           }
         }
       }
@@ -1933,6 +2130,36 @@
         }
       }
     },
+    "Show Recordings on the Lock Screen?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Mostrar las grabaciones en la pantalla bloqueada?"
+          }
+        }
+      }
+    },
+    "Shows the recording on the Lock Screen and in the Dynamic Island." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra la grabación en la pantalla bloqueada y en la Dynamic Island."
+          }
+        }
+      }
+    },
+    "Shows this part of the waveform enlarged." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra esta parte de la forma de onda ampliada."
+          }
+        }
+      }
+    },
     "Silent" : {
       "comment" : "VoiceOver: meter level",
       "localizations" : {
@@ -2030,12 +2257,12 @@
         }
       }
     },
-    "Stops and saves the recording when it reaches this length." : {
+    "Stops and saves automatically." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detiene y guarda la grabación cuando llega a esta duración."
+            "value" : "Detiene y guarda automáticamente."
           }
         }
       }
@@ -2147,12 +2374,13 @@
         }
       }
     },
-    "The format used by default when you share a session. You can still change it before sharing." : {
+    "The recording did not start because a call or another app took the audio input." : {
+      "comment" : "Recording notice",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El formato que se usa por defecto al compartir una sesión. Puedes cambiarlo antes de compartir."
+            "value" : "La grabación no ha empezado porque una llamada u otra app ocupó la entrada de audio."
           }
         }
       }
@@ -2393,6 +2621,16 @@
         }
       }
     },
+    "Time before recording starts." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo antes de empezar a grabar."
+          }
+        }
+      }
+    },
     "Tip: turn on Do Not Disturb while recording. Calls pause the recording." : {
       "localizations" : {
         "es" : {
@@ -2403,12 +2641,33 @@
         }
       }
     },
+    "Trim" : {
+      "comment" : "Title while trimming a session",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recortar"
+          }
+        }
+      }
+    },
     "Trim…" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recortar…"
+          }
+        }
+      }
+    },
+    "Turn On" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar"
           }
         }
       }
@@ -2455,22 +2714,22 @@
         }
       }
     },
-    "Warns when this much recording time is left." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avisa cuando queda este tiempo de grabación."
-          }
-        }
-      }
-    },
     "Waveform" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forma de onda"
+          }
+        }
+      }
+    },
+    "You can change it before sharing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes cambiarlo antes de compartir."
           }
         }
       }
@@ -2485,12 +2744,12 @@
         }
       }
     },
-    "Your recordings stay on this device." : {
+    "Your recordings are saved on this device, or in the folder you choose." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus grabaciones se quedan en este dispositivo."
+            "value" : "Tus grabaciones se guardan en este dispositivo, o en la carpeta que elijas."
           }
         }
       }

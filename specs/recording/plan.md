@@ -108,7 +108,7 @@ on enter idle:             audioSource.isSourceLocked = false; RF-7 rules apply 
 | Source row | `Device · Stereo · 1–2 · 24-bit/48 kHz`; locked (no chevron, no sheet) while recording/paused. | RF-1, RF-4 |
 | Source sheet | New **Quality** section: Sample rate picker, Bit depth picker. | RF-1 |
 | Record tab idle | Row, messages, meters, Record button (disabled when not allowed). | RF-2, RF-3 |
-| Record tab recording/paused | Row (locked), meters, status (`REC`/`PAUSED`, elapsed, size, remaining), notices, Pause/Resume + Stop. | RF-4, RF-5, RF-8 |
+| Record tab recording/paused | Row (locked), meters, status (`REC`/`PAUSED`, elapsed, size, remaining), notices, Pause/Resume + Stop. Controls stay pinned at the bottom and the rest scrolls when it does not fit; iPhone in landscape uses two columns (source, meters and notices / time and controls) and a notice takes the place of the USB-C note. A new notice is scrolled into view. | RF-4, RF-5, RF-8 |
 | Sessions tab | Indicator above the empty state while recording/paused; tap → Record tab. | RF-4 |
 | DND tip | Dismissible inline tip on first recording (iPhone/iPad only). | RF-3 |
 | Mac menu | **Recording**: Record/Stop (⌘R), Pause/Resume (Space), Choose Source… (no shortcut). | RF-9 |

@@ -12,6 +12,10 @@ extension RecordingViewModel {
     /// Writing was already paused (or stopped) by the capture service when the event arrives.
     func handleCaptureEvent(_ event: AudioCaptureService.Event) {
         guard state.hasActiveRecording else { return }
+        if case .countdown = state {
+            handleCaptureEventDuringCountdown(event)
+            return
+        }
         switch event {
         case .deviceDisconnected:
             handleRecordingDeviceDisconnected()
@@ -31,8 +35,26 @@ extension RecordingViewModel {
             pause(reason: .noAudio)
             show(RecordingNotice(kind: .noAudio))
         case .failed:
-            finishRecording { name in RecordingNotice(kind: .recordingFailed(sessionName: name)) }
+            finishRecording(automaticStop: .audioError) { name in RecordingNotice(kind: .recordingFailed(sessionName: name)) }
         }
+    }
+
+    /// The recording has not started yet: it is cancelled instead of paused (recording-countdown RF-4).
+    private func handleCaptureEventDuringCountdown(_ event: AudioCaptureService.Event) {
+        switch event {
+        case .deviceDisconnected:
+            endCountdown(notice: RecordingNotice(kind: .countdownDisconnected(deviceName: disconnectedDeviceName)))
+        case .interruptionBegan:
+            endCountdown(notice: RecordingNotice(kind: .countdownInterrupted))
+        case .captureLost, .failed:
+            endCountdown(notice: RecordingNotice(kind: .startFailed(.deviceUnavailable)))
+        case .interruptionEnded:
+            break
+        }
+    }
+
+    private var disconnectedDeviceName: String {
+        recordingDeviceName ?? "The audio device"
     }
 
     /// The call or other app released the input: a recording paused by the interruption continues on its own
@@ -63,11 +85,15 @@ extension RecordingViewModel {
     }
 
     private func handleRecordingDeviceDisconnected() {
+        if case .countdown = state {
+            endCountdown(notice: RecordingNotice(kind: .countdownDisconnected(deviceName: disconnectedDeviceName)))
+            return
+        }
         guard !isWaitingForDeviceReconnect else { return }
         isWaitingForDeviceReconnect = true
         capture.setWritingPaused(true)
         pause(reason: .deviceDisconnected)
-        show(RecordingNotice(kind: .deviceDisconnected(deviceName: recordingDeviceName ?? "The audio device")))
+        show(RecordingNotice(kind: .deviceDisconnected(deviceName: disconnectedDeviceName)))
     }
 
     // MARK: Low storage (RF-8)
@@ -92,7 +118,7 @@ extension RecordingViewModel {
         }
         #endif
         if state == .recording, reached {
-            finishRecording { name in RecordingNotice(kind: .timeLimitReached(limit: title, sessionName: name)) }
+            finishRecording(automaticStop: .timeLimit) { name in RecordingNotice(kind: .timeLimitReached(limit: title, sessionName: name)) }
             return
         }
         let warning = settingsStore?.settings.lowStorageWarning ?? .tenMinutes
@@ -107,7 +133,7 @@ extension RecordingViewModel {
             isLowStorageWarningShown = true
             show(RecordingNotice(kind: .lowStorageWarning(minutes: Int(warning.seconds / 60))))
         case .stop:
-            finishRecording { name in
+            finishRecording(automaticStop: .storageFull) { name in
                 RecordingNotice(kind: name.map { .storageFull(sessionName: $0) } ?? .startFailed(.notEnoughStorage))
             }
         }

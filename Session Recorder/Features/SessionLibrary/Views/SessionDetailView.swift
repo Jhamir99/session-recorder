@@ -52,7 +52,7 @@ struct SessionDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
         }
-        .navigationTitle(viewModel.isTrimming ? "Trim" : viewModel.session.name)
+        .navigationTitle(viewModel.isTrimming ? String(localized: "Trim", comment: "Title while trimming a session") : viewModel.session.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -228,19 +228,38 @@ struct SessionDetailView: View {
                 progress: viewModel.progress,
                 onSeek: viewModel.isTrimming ? nil : seekAction,
                 trimRange: viewModel.trimRange,
-                onTrimStart: { viewModel.setTrimStart($0) },
-                onTrimEnd: { viewModel.setTrimEnd($0) }
+                onTrim: { viewModel.setTrimTime($1, for: $0) },
+                isMuted: viewModel.trimEdge != nil
             )
             .frame(maxWidth: .infinity)
-            .frame(height: 80)
+            // Smaller while a part is shown enlarged below.
+            .frame(height: viewModel.trimEdge == nil ? 80 : 44)
 
             if let trimRange = viewModel.trimRange {
                 TrimControlsView(
                     range: trimRange,
+                    selectedEdge: viewModel.trimEdge,
                     canPlay: viewModel.canPlay,
                     isPlaying: viewModel.isPlaying,
+                    onSelectEdge: { viewModel.selectTrimEdge($0) },
                     onPlaySelection: { viewModel.isPlaying ? viewModel.pause() : viewModel.playSelection() }
-                )
+                ) {
+                    if let edge = viewModel.trimEdge {
+                        TrimZoomView(
+                            waveform: viewModel.waveform,
+                            window: viewModel.trimZoomWindow,
+                            range: trimRange,
+                            edge: edge,
+                            progress: viewModel.progress,
+                            onDrag: { viewModel.setTrimTime($0, for: edge, keepsZoom: true) },
+                            onDragEnd: { viewModel.centerTrimZoom() },
+                            onNudge: { viewModel.nudgeTrimEdge(by: $0) },
+                            onClose: { viewModel.selectTrimEdge(nil) }
+                        )
+                        // Start and end are different controls: a drag never continues on the other one.
+                        .id(edge)
+                    }
+                }
             } else {
                 playerControls
             }

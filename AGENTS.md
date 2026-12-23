@@ -16,11 +16,12 @@ SwiftUI app (early stage) for DJs/musicians to record sessions from a USB-C audi
 - Platforms in project settings: `iphoneos iphonesimulator macosx` (`TARGETED_DEVICE_FAMILY=1,2`); deployment targets are set to `27.0` in `project.pbxproj` (verify in Xcode before changing).
 - Entitlements (`Session Recorder/Session Recorder.entitlements`): App Sandbox, `com.apple.security.device.midi`, `com.apple.security.device.audio-input`, `com.apple.security.files.bookmarks.app-scope` (Mac: keep access to the chosen sessions folder); user-selected files read-write via `ENABLE_USER_SELECTED_FILES = readwrite` (Mac Save… when exporting). Microphone usage description is set via `INFOPLIST_KEY_NSMicrophoneUsageDescription` in `project.pbxproj`.
 - Unit tests: target `Session RecorderTests` (folder `Session RecorderTests/`, Swift Testing: pure logic, and saving, listing, trimming and exporting files in temporary folders). Run them on an iOS Simulator: on Mac the host app would use the real sessions folder. No package manifests or lint/format config.
+- Widget extension: target `Session RecorderWidgets` (folder `Session RecorderWidgets/`, iOS only, bundle `com.jfran.SessionRecorder.Widgets`, own `Localizable.xcstrings`, `Session-Recorder-Widgets-Info.plist`) with the Live Activity UI. It also compiles `Features/LiveActivity/RecordingActivityAttributes.swift` from the app folder.
 - CI: `.github/workflows/ci.yml` builds for macOS and runs the unit tests on an iOS Simulator (GitHub Actions `xcode-27` image) on every pull request and push to `main`.
 
 ## Code layout
 - App entry/UI shell: `Session Recorder/MyApp.swift` (`@main`, Recording menu commands), `Session Recorder/ContentView.swift` (Record/Sessions tabs).
-- Feature code: `Session Recorder/Features/<FeatureName>/` (`Features/AudioDevicesList/`, `Features/Recording/`, `Features/SessionLibrary/`, `Features/FirstUse/`, `Features/Settings/`, `Features/SessionsFolder/`). Keep SwiftUI views in `Views/`; keep device/audio state, services, selection logic, and persistence/repository logic outside Views (see Constitution C4).
+- Feature code: `Session Recorder/Features/<FeatureName>/` (`Features/AudioDevicesList/`, `Features/Recording/`, `Features/SessionLibrary/`, `Features/FirstUse/`, `Features/Settings/`, `Features/SessionsFolder/`, `Features/LiveActivity/`). Keep SwiftUI views in `Views/`; keep device/audio state, services, selection logic, and persistence/repository logic outside Views (see Constitution C4).
 - `Session Recorder/MEMORY.md`: short project/session log (keep concise).
 
 ## Project structure

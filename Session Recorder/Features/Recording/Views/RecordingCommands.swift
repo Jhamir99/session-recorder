@@ -23,10 +23,12 @@ struct RecordingCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Recording") {
-            // ⌘R records when idle and stops while recording or paused.
-            Button(isActive ? String(localized: "Stop", comment: "Recording menu") : String(localized: "Record", comment: "Recording menu")) {
+            // ⌘R records when idle, cancels the countdown and stops while recording or paused.
+            Button(recordTitle) {
                 guard let recording else { return }
-                if recording.state.hasActiveRecording {
+                if case .countdown = recording.state {
+                    recording.cancelCountdown()
+                } else if recording.state.hasActiveRecording {
                     recording.stopRecording()
                 } else {
                     recording.startRecording()
@@ -57,6 +59,11 @@ struct RecordingCommands: Commands {
         }
     }
 
+    private var recordTitle: String {
+        if isCountingDown { return String(localized: "Cancel Countdown", comment: "Recording menu") }
+        return isActive ? String(localized: "Stop", comment: "Recording menu") : String(localized: "Record", comment: "Recording menu")
+    }
+
     private var spaceTitle: String {
         if isActive {
             return isPaused ? String(localized: "Resume", comment: "Recording menu") : String(localized: "Pause", comment: "Recording menu")
@@ -80,6 +87,11 @@ struct RecordingCommands: Commands {
 
     private var isActive: Bool {
         recording?.state.hasActiveRecording == true
+    }
+
+    private var isCountingDown: Bool {
+        if case .countdown = recording?.state { return true }
+        return false
     }
 
     private var isPaused: Bool {

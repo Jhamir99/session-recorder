@@ -1,3 +1,4 @@
+import Accessibility
 import Combine
 import Foundation
 import os
@@ -75,6 +76,16 @@ final class RecordingViewModel: ObservableObject {
     /// Capture is being started again before resuming; Resume is unavailable meanwhile.
     @Published private var isRestartingCapture = false
     private var liveInfoTask: Task<Void, Never>?
+    private var countdownTask: Task<Void, Never>?
+    private var countdownStart: ContinuousClock.Instant?
+    #if os(iOS)
+    /// Recording on the Lock Screen and in the Dynamic Island (see +LiveActivity).
+    let liveActivity = RecordingActivityService()
+    /// Recorded time of the most recent clip, the one the Live Activity shows, and when that was updated.
+    var lastClipSeconds: TimeInterval?
+    var shownClipSeconds: TimeInterval?
+    var lastClipUpdate: Date?
+    #endif
     /// Previews only: display state is set directly; no capture, files or source observation.
     private var isPreview = false
     /// Previews only: whether Resume is possible (replaces the device/interruption check).
@@ -129,6 +140,14 @@ final class RecordingViewModel: ObservableObject {
                 preventIdleSleep(state.hasActiveRecording)
             }
             .store(in: &cancellables)
+        // The Live Activity also appears or disappears at once (live-activity RF-8).
+        settings.$settings
+            .map(\.liveActivity)
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.refreshLiveActivity() }
+            .store(in: &cancellables)
         #endif
     }
 
@@ -177,6 +196,7 @@ final class RecordingViewModel: ObservableObject {
     /// A window became active: a recording paused by a call that could not continue in the background does now.
     func appDidBecomeActive() {
         resumeAfterInterruption()
+        refreshLiveActivity()
     }
 
     /// iOS: the audio session switches to playback, so capture stops while the library plays.
@@ -245,15 +265,29 @@ final class RecordingViewModel: ObservableObject {
 
     // MARK: Recording (RF-3–RF-6)
 
+    /// Record: checks that recording is possible, then counts down (recording-countdown RF-1) or starts at once.
     func startRecording() {
         guard state == .idle, !isPreview else { return }
         notice = nil
+        if let error = prepareToRecord() {
+            notice = RecordingNotice(kind: .startFailed(error))
+            return
+        }
+        let seconds = settingsStore?.settings.countdownSeconds ?? AppSettings.defaults.countdownSeconds
+        if seconds > 0 {
+            startCountdown(seconds: seconds)
+        } else if let error = beginRecording() {
+            notice = RecordingNotice(kind: .startFailed(error))
+        }
+    }
+
+    /// Checks permission, source and storage, and makes sure capture is running. Returns why it cannot record.
+    private func prepareToRecord() -> RecordingStartError? {
         let source = meteringSource
-        let channelCount = source?.channelNumbers.count ?? 0
         let remaining = quality.map {
             RecordingLogic.remainingSeconds(
                 freeBytes: fileStore.freeBytes(),
-                bytesPerSecond: RecordingLogic.bytesPerSecond(quality: $0, channelCount: max(channelCount, 1))
+                bytesPerSecond: RecordingLogic.bytesPerSecond(quality: $0, channelCount: max(source?.channelNumbers.count ?? 0, 1))
             )
         } ?? 0
         if let error = RecordingLogic.startError(
@@ -261,47 +295,125 @@ final class RecordingViewModel: ObservableObject {
             hasValidSource: source != nil && quality != nil,
             remainingSeconds: remaining
         ) {
-            notice = RecordingNotice(kind: .startFailed(error))
-            return
+            return error
         }
         // Meters may be off (e.g. ⌘R from the Sessions tab on Mac): start capture for the recording.
         if !capture.isRunning, let source {
             try? capture.start(deviceID: source.deviceID, channelNumbers: source.channelNumbers)
         }
-        guard let quality, capture.isRunning else {
-            notice = RecordingNotice(kind: .startFailed(.deviceUnavailable))
-            return
-        }
+        return capture.isRunning ? nil : .deviceUnavailable
+    }
 
+    /// Creates the file and starts writing. Call after `prepareToRecord`. Returns why it could not start.
+    private func beginRecording() -> RecordingStartError? {
+        guard let source = meteringSource, let quality else { return .noValidSource }
+        let channelCount = source.channelNumbers.count
         let startDate = Date()
         let writer: RecordingFileWriter
         do {
             writer = try fileStore.createRecording(startDate: startDate, quality: quality, channelCount: channelCount)
         } catch {
             logger.error("Cannot create recording file: \(error.localizedDescription, privacy: .public)")
-            notice = RecordingNotice(kind: .startFailed(.cannotCreateFile))
-            return
+            return .cannotCreateFile
         }
 
         self.writer = writer
         recordingStartDate = startDate
         // The prefix in effect when recording starts names the session, even if Settings change meanwhile.
         recordingNamePrefix = currentNamePrefix
-        recordingDeviceID = source?.deviceID
         isLowStorageWarningShown = false
-        recordingDeviceName = audioSource?.devices.first(where: { $0.id == source?.deviceID })?.displayLabel
         isWaitingForDeviceReconnect = false
         wantsResumeAfterInterruption = false
         recordingTimeLimit = settingsStore?.settings.timeLimit ?? .off
         capture.startWriting(to: writer)
-        enterRecordingState()
-        audioSource?.isSourceLocked = true
-        preventIdleSleep(true)
+        // After a countdown the check goes on, so missing audio is reported counting from the tap.
+        if state == .idle { resetAudioArrival() }
+        state = .recording
+        lockSource()
+        // Before the update below, which can already end the recording.
+        liveActivityRecordingStarted()
         #if os(iOS)
         showsDoNotDisturbTip = !settings.isDoNotDisturbTipDismissed
         #endif
-        updateLiveInfo()
+        // Started first: the update can already end the recording (no audio arrived during the countdown).
         startLiveInfoUpdates()
+        updateLiveInfo()
+        return nil
+    }
+
+    /// The source stays locked to the current device, and the device awake, until the recording ends.
+    private func lockSource() {
+        recordingDeviceID = audioSource?.selectedDeviceID
+        recordingDeviceName = audioSource?.devices.first(where: { $0.id == recordingDeviceID })?.displayLabel
+        audioSource?.isSourceLocked = true
+        preventIdleSleep(true)
+    }
+
+    private func unlockSource() {
+        recordingDeviceID = nil
+        recordingDeviceName = nil
+        audioSource?.isSourceLocked = false
+        preventIdleSleep(false)
+        // Source changes were ignored meanwhile; apply the current source now.
+        sourceDidChange()
+    }
+
+    // MARK: Countdown (recording-countdown)
+
+    /// Counts down and then starts recording. Capture keeps running, so it also works with the device locked.
+    func startCountdown(seconds: Int) {
+        guard state == .idle, seconds > 0 else { return }
+        resetAudioArrival()
+        state = .countdown(secondsLeft: seconds)
+        lockSource()
+        AccessibilityNotification.Announcement(RecordingLogic.formatCountdown(seconds)).post()
+        let start = ContinuousClock.now
+        countdownStart = start
+        countdownTask = Task { [weak self] in
+            var elapsed = 0
+            while elapsed < seconds {
+                try? await Task.sleep(until: start + .seconds(elapsed + 1), clock: .continuous)
+                guard !Task.isCancelled else { return }
+                // After a delay the missed seconds are skipped: checking them all at once would look like
+                // missing audio.
+                let passed = Int((ContinuousClock.now - start) / .seconds(1))
+                elapsed = min(max(elapsed + 1, passed), seconds)
+                self?.countdownTick(secondsLeft: seconds - elapsed)
+            }
+        }
+    }
+
+    private func countdownTick(secondsLeft: Int) {
+        guard case .countdown = state else { return }
+        if audioArrival.isAudioMissing(count: capture.receivedBufferCount, limit: RecordingLogic.noAudioTimeoutSeconds) {
+            logger.error("No audio is arriving")
+            // The next attempt starts capture again.
+            capture.stop()
+            endCountdown(notice: RecordingNotice(kind: .startFailed(.deviceUnavailable)))
+        } else if secondsLeft > 0 {
+            state = .countdown(secondsLeft: secondsLeft)
+        } else if let error = prepareToRecord() ?? beginRecording() {
+            endCountdown(notice: RecordingNotice(kind: .startFailed(error)))
+        } else {
+            countdownTask = nil
+        }
+    }
+
+    /// Cancel button, ⌘R or Esc: back to idle without a file or a notice.
+    func cancelCountdown() {
+        guard let countdownStart,
+              ContinuousClock.now - countdownStart >= .seconds(RecordingLogic.countdownCancelDelaySeconds) else { return }
+        endCountdown(notice: nil)
+    }
+
+    /// Back to idle without recording; `notice` says why when the user did not cancel it.
+    func endCountdown(notice: RecordingNotice?) {
+        guard case .countdown = state else { return }
+        countdownTask?.cancel()
+        countdownTask = nil
+        state = .idle
+        unlockSource()
+        self.notice = notice
     }
 
     func pauseRecording() {
@@ -313,7 +425,7 @@ final class RecordingViewModel: ObservableObject {
         switch state {
         case .recording: pauseRecording()
         case .paused: resumeRecording()
-        case .idle: break
+        case .idle, .countdown: break
         }
     }
 
@@ -323,6 +435,7 @@ final class RecordingViewModel: ObservableObject {
         // Only a user pause fades out; after a disconnect/interruption there is no more input to fade.
         capture.setWritingPaused(true, fadeSeconds: reason == .user ? pauseFadeSeconds : 0)
         state = .paused(reason)
+        liveActivityStateChanged()
     }
 
     /// Valid name prefix from Settings (settings RF-7); "Session" if missing or invalid.
@@ -361,14 +474,15 @@ final class RecordingViewModel: ObservableObject {
     private func continueRecording() {
         capture.setWritingPaused(false, fadeSeconds: pauseFadeSeconds)
         wantsResumeAfterInterruption = false
-        enterRecordingState()
+        resetAudioArrival()
+        state = .recording
+        liveActivityStateChanged()
         // These notices ask for what just happened.
         if [.interrupted, .interruptionEnded, .noAudio].contains(notice?.kind) { dismissNotice() }
     }
 
-    private func enterRecordingState() {
+    private func resetAudioArrival() {
         audioArrival = RecordingLogic.AudioArrivalCheck(count: capture.receivedBufferCount)
-        state = .recording
     }
 
     /// Called every second: REC must not stay on while no audio is written (RF-3, RF-8).
@@ -394,7 +508,11 @@ final class RecordingViewModel: ObservableObject {
 
     /// Stops at once and saves in the background (saving can copy several GB to another drive).
     /// `makeNotice` gets the saved session name, or nil when there was no audio to save.
-    func finishRecording(notice makeNotice: @escaping (String?) -> RecordingNotice?) {
+    /// `automaticStop` is nil when the user stopped, or when the recording never started.
+    func finishRecording(
+        automaticStop: AutomaticStopReason? = nil,
+        notice makeNotice: @escaping (String?) -> RecordingNotice?
+    ) {
         guard state.hasActiveRecording, let writer, let startDate = recordingStartDate else { return }
         capture.stopWriting()
         writer.close()
@@ -402,20 +520,16 @@ final class RecordingViewModel: ObservableObject {
         liveInfoTask = nil
         let hasAudio = writer.framesWritten > 0
         let prefix = recordingNamePrefix
+        liveActivityRecordingStopped(reason: automaticStop)
 
         self.writer = nil
         recordingStartDate = nil
-        recordingDeviceID = nil
-        recordingDeviceName = nil
         isWaitingForDeviceReconnect = false
         wantsResumeAfterInterruption = false
         state = .idle
         liveInfo = .zero
-        audioSource?.isSourceLocked = false
-        preventIdleSleep(false)
         showsDoNotDisturbTip = false
-        // Source changes were ignored while recording; apply the current source now.
-        sourceDidChange()
+        unlockSource()
 
         guard hasAudio else {
             try? FileManager.default.removeItem(at: writer.url)
@@ -516,7 +630,7 @@ final class RecordingViewModel: ObservableObject {
 
     // MARK: Mac sleep (RF-7)
 
-    /// Mac: no idle system sleep while a recording exists (RF-7). iPhone/iPad: keep the screen on while
+    /// Mac: no idle system sleep while a recording exists or is about to start (RF-7). iPhone/iPad: keep the screen on while
     /// recording when enabled in Settings (settings RF-5); the recording continues if the device is locked anyway.
     private func preventIdleSleep(_ prevent: Bool) {
         #if os(iOS)
@@ -557,7 +671,11 @@ final class RecordingViewModel: ObservableObject {
         )
         checkStorage(remainingSeconds: liveInfo.remainingSeconds)
         checkAudioArrival()
+        updateLiveActivityClip()
     }
+
+    /// Recorded time so far, without paused time.
+    var recordedSeconds: TimeInterval { writer?.elapsedSeconds ?? 0 }
 
     // MARK: Source and meters (RF-2)
 
@@ -621,6 +739,9 @@ final class RecordingViewModel: ObservableObject {
         meters.levels = peaks.enumerated().map { index, peak in
             if RecordingLogic.isClipping(peak: peak) {
                 lastClipDates[index] = now
+                #if os(iOS)
+                if state == .recording { lastClipSeconds = recordedSeconds }
+                #endif
             }
             heldPeaks[index] = SettingsLogic.heldPeak(previous: heldPeaks[index], peak: peak, now: now, hold: hold)
             return ChannelLevel(

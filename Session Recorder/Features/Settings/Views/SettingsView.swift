@@ -5,6 +5,10 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var store: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
+    #if os(iOS)
+    /// Read so that the Live Activity row is up to date when the user returns from iOS Settings.
+    @Environment(\.scenePhase) private var scenePhase
+    #endif
     /// Shows Done (iPhone/iPad sheet).
     var showsDoneButton = false
 
@@ -42,7 +46,7 @@ struct SettingsView: View {
                 ForEach(MeterStyle.allCases) { Text($0.title).tag($0) }
             }
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                OptionLabel("Peak hold", hint: "Marks the loudest recent peak to help you avoid clipping.")
+                OptionLabel("Peak hold", hint: "Marks the loudest recent peak.")
                 Spacer(minLength: 8)
                 Picker("Peak hold", selection: $store.settings.peakHold) {
                     ForEach(PeakHold.allCases) { Text($0.title).tag($0) }
@@ -51,7 +55,7 @@ struct SettingsView: View {
                 .fixedSize()
             }
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                OptionLabel("Fade at pause", hint: "Removes the click when you pause and resume a recording.")
+                OptionLabel("Fade at pause", hint: "Avoids a click when you pause.")
                 Spacer(minLength: 8)
                 Picker("Fade at pause", selection: $store.settings.pauseFade) {
                     ForEach(PauseFade.allCases) { Text($0.title).tag($0) }
@@ -61,10 +65,12 @@ struct SettingsView: View {
             }
             #if os(iOS)
             Toggle("Keep screen on while recording", isOn: $store.settings.keepScreenOn)
+            liveActivityRow
             #endif
+            CountdownField(seconds: $store.settings.countdownSeconds)
             NamePrefixField(prefix: $store.settings.namePrefix)
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                OptionLabel("Recording time limit", hint: "Stops and saves the recording when it reaches this length.")
+                OptionLabel("Recording time limit", hint: "Stops and saves automatically.")
                 Spacer(minLength: 8)
                 Picker("Recording time limit", selection: $store.settings.timeLimit) {
                     ForEach(RecordingTimeLimit.allCases) { Text($0.title).tag($0) }
@@ -73,7 +79,7 @@ struct SettingsView: View {
                 .fixedSize()
             }
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                OptionLabel("Low storage warning", hint: "Warns when this much recording time is left.")
+                OptionLabel("Low storage warning", hint: "Recording time left.")
                 Spacer(minLength: 8)
                 Picker("Low storage warning", selection: $store.settings.lowStorageWarning) {
                     ForEach(LowStorageWarning.allCases) { Text($0.title).tag($0) }
@@ -85,6 +91,28 @@ struct SettingsView: View {
             Text("Recording")
         }
     }
+
+    #if os(iOS)
+    /// Live Activity on or off (live-activity RF-8); explains when iOS itself does not allow it.
+    @ViewBuilder
+    private var liveActivityRow: some View {
+        let isAllowed = scenePhase != .background && RecordingActivityService.isAllowedBySystem
+        Toggle(isOn: Binding(
+            get: { store.settings.liveActivity == true },
+            set: { store.settings.liveActivity = $0 }
+        )) {
+            OptionLabel("Live Activity", hint: "Shows the recording on the Lock Screen and in the Dynamic Island.")
+        }
+        if store.settings.liveActivity == true, !isAllowed {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Live Activities are turned off for Session Recorder in iOS Settings.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Open Settings") { SystemSettingsLink.openAudioInputSettings() }
+            }
+        }
+    }
+    #endif
 
     // MARK: Library
 
@@ -110,7 +138,7 @@ struct SettingsView: View {
         } header: {
             Text("Export")
         } footer: {
-            Text("The format used by default when you share a session. You can still change it before sharing.")
+            Text("You can change it before sharing.")
         }
     }
 
@@ -180,6 +208,58 @@ private struct OptionLabel: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// Countdown before recording (recording-countdown RF-6): typed or changed with the stepper; 0 turns it off.
+private struct CountdownField: View {
+    @Binding var seconds: Int
+    @State private var text = ""
+    @FocusState private var isEditing: Bool
+
+    var body: some View {
+        // The hint is below the whole row: next to the stepper it was too narrow on iPhone.
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Text("Countdown")
+                Spacer(minLength: 8)
+                TextField("Countdown", text: $text, prompt: Text(verbatim: "\(seconds)"))
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .frame(width: 44)
+                    .focused($isEditing)
+                    #if os(iOS)
+                    .keyboardType(.numberPad)
+                    #endif
+                    .onChange(of: text) { save() }
+                    .onChange(of: isEditing) { _, editing in
+                        // Empty or invalid text: show the value that was kept.
+                        if !editing { text = "\(seconds)" }
+                    }
+                Text(verbatim: "s")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Stepper("Countdown", value: $seconds, in: 0...SettingsLogic.maximumCountdownSeconds)
+                    .labelsHidden()
+                    .accessibilityValue(Text(verbatim: "\(seconds)"))
+                    .padding(.leading, 8)
+            }
+            Text(seconds == 0 ? "Off" : "Time before recording starts.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .onAppear { text = "\(seconds)" }
+        .onChange(of: seconds) { _, newValue in
+            if SettingsLogic.countdownSeconds(from: text) != newValue { text = "\(newValue)" }
+        }
+    }
+
+    private func save() {
+        guard let valid = SettingsLogic.countdownSeconds(from: text) else { return }
+        if valid != seconds { seconds = valid }
+        // Above the maximum: show the value that is used.
+        if let typed = Int(text), typed != valid { text = "\(valid)" }
     }
 }
 
