@@ -18,7 +18,7 @@ Session Recorder needs access to audio input (the mixer/interface or the built-i
 
 ### RF-1: First-use explanation
 - When the app opens and audio-input access has not been decided yet (the system has never asked), the system shall show a short explanation screen before any system permission prompt.
-- The screen shall explain, in plain English, that audio input is used to show input levels and record sessions from a mixer/interface or the built-in microphone, and that recordings stay on the device.
+- The screen shall explain, in plain English, that audio input is used to show input levels and record sessions from a mixer/interface or the built-in microphone, and that recordings are saved on the device or in the folder the user chooses.
 - The screen shall offer **Continue**, which shows the system permission prompt, and **Not Now**, which closes the screen without asking.
 - After the system prompt has been answered, or after **Not Now**, the explanation shall not be shown again on its own (see Decisions).
 - On iPhone the screen shall cover the app; on iPad and Mac it shall be presented as a sheet over the window.

@@ -5,6 +5,10 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var store: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
+    #if os(iOS)
+    /// Read so that the Live Activity row is up to date when the user returns from iOS Settings.
+    @Environment(\.scenePhase) private var scenePhase
+    #endif
     /// Shows Done (iPhone/iPad sheet).
     var showsDoneButton = false
 
@@ -61,6 +65,7 @@ struct SettingsView: View {
             }
             #if os(iOS)
             Toggle("Keep screen on while recording", isOn: $store.settings.keepScreenOn)
+            liveActivityRow
             #endif
             CountdownField(seconds: $store.settings.countdownSeconds)
             NamePrefixField(prefix: $store.settings.namePrefix)
@@ -86,6 +91,28 @@ struct SettingsView: View {
             Text("Recording")
         }
     }
+
+    #if os(iOS)
+    /// Live Activity on or off (live-activity RF-8); explains when iOS itself does not allow it.
+    @ViewBuilder
+    private var liveActivityRow: some View {
+        let isAllowed = scenePhase != .background && RecordingActivityService.isAllowedBySystem
+        Toggle(isOn: Binding(
+            get: { store.settings.liveActivity == true },
+            set: { store.settings.liveActivity = $0 }
+        )) {
+            OptionLabel("Live Activity", hint: "Shows the recording on the Lock Screen and in the Dynamic Island.")
+        }
+        if store.settings.liveActivity == true, !isAllowed {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Live Activities are turned off for Session Recorder in iOS Settings.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Open Settings") { SystemSettingsLink.openAudioInputSettings() }
+            }
+        }
+    }
+    #endif
 
     // MARK: Library
 

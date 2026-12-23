@@ -1004,6 +1004,26 @@
         }
       }
     },
+    "Live Activities are turned off for Session Recorder in iOS Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las Actividades en Vivo están desactivadas para Session Recorder en los Ajustes de iOS."
+          }
+        }
+      }
+    },
+    "Live Activity" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad en Vivo"
+          }
+        }
+      }
+    },
     "Loading" : {
       "comment" : "VoiceOver: waveform",
       "localizations" : {
@@ -1434,6 +1454,17 @@
         }
       }
     },
+    "Open Session Recorder to check it." : {
+      "comment" : "Live Activity alert text",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Session Recorder para comprobarlo."
+          }
+        }
+      }
+    },
     "Open Settings" : {
       "localizations" : {
         "es" : {
@@ -1631,6 +1662,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para grabar se necesita acceso a la entrada de audio."
+          }
+        }
+      }
+    },
+    "Recording paused" : {
+      "comment" : "Live Activity alert title",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación en pausa"
           }
         }
       }
@@ -1925,6 +1967,16 @@
         }
       }
     },
+    "See that you are still recording, for how long, and whether it clipped, without unlocking. You can change this later in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verás que sigues grabando, cuánto tiempo llevas y si ha habido clipping, sin desbloquear. Puedes cambiarlo más tarde en Ajustes."
+          }
+        }
+      }
+    },
     "Segmented" : {
       "comment" : "Settings option value",
       "localizations" : {
@@ -2074,6 +2126,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar en Finder"
+          }
+        }
+      }
+    },
+    "Show Recordings on the Lock Screen?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Mostrar las grabaciones en la pantalla bloqueada?"
+          }
+        }
+      }
+    },
+    "Shows the recording on the Lock Screen and in the Dynamic Island." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra la grabación en la pantalla bloqueada y en la Dynamic Island."
           }
         }
       }
@@ -2590,6 +2662,16 @@
         }
       }
     },
+    "Turn On" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar"
+          }
+        }
+      }
+    },
     "Until Reset" : {
       "comment" : "Settings option value",
       "localizations" : {
@@ -2662,12 +2744,12 @@
         }
       }
     },
-    "Your recordings stay on this device." : {
+    "Your recordings are saved on this device, or in the folder you choose." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus grabaciones se quedan en este dispositivo."
+            "value" : "Tus grabaciones se guardan en este dispositivo, o en la carpeta que elijas."
           }
         }
       }

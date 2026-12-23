@@ -58,7 +58,7 @@ return to app (iOS didBecomeActive, Mac NSApplication.didBecomeActive) ──▶
 | Place | Text |
 |---|---|
 | Explanation title | Record your sessions |
-| Explanation body | Session Recorder uses audio input to show levels and record from your mixer, audio interface or microphone. Your recordings stay on this device. |
+| Explanation body | Session Recorder uses audio input to show levels and record from your mixer, audio interface or microphone. Your recordings are saved on this device, or in the folder you choose. |
 | Buttons | Continue · Not Now |
 | Notice, not asked | Audio input is needed to show levels and record. · **Allow Audio Input** |
 | Notice, denied | Audio input is turned off for Session Recorder. Turn it on in Settings to record. · **Open Settings** |

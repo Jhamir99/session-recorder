@@ -185,6 +185,8 @@ nonisolated struct AppSettings: Equatable, Codable {
     var keepScreenOn = true
     /// Seconds between Record and the start of the recording; 0 = off (recording-countdown RF-6).
     var countdownSeconds = 3
+    /// Live Activity while recording (iPhone/iPad); nil until the user chooses, and off meanwhile.
+    var liveActivity: Bool?
     var namePrefix = "Session"
     var timeLimit: RecordingTimeLimit = .off
     var lowStorageWarning: LowStorageWarning = .tenMinutes
@@ -207,6 +209,7 @@ nonisolated struct AppSettings: Equatable, Codable {
         pauseFade = value(.pauseFade, fallback.pauseFade)
         keepScreenOn = value(.keepScreenOn, fallback.keepScreenOn)
         countdownSeconds = SettingsLogic.clampedCountdown(value(.countdownSeconds, fallback.countdownSeconds))
+        liveActivity = try? container.decodeIfPresent(Bool.self, forKey: .liveActivity)
         namePrefix = value(.namePrefix, fallback.namePrefix)
         timeLimit = value(.timeLimit, fallback.timeLimit)
         lowStorageWarning = value(.lowStorageWarning, fallback.lowStorageWarning)

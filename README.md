@@ -17,6 +17,8 @@ Session Recorder is an early-stage iPhone, iPad, and Mac app for DJs and musicia
 
 - Sessions folder: keep sessions in the App Folder or choose any folder (On My iPhone/iPad, iCloud Drive, an external drive, any folder on Mac) so they are not deleted with the app; existing sessions can be moved; recordings fall back to the App Folder while the folder is unavailable; iCloud files are downloaded on demand; **Show in Files** (iPhone/iPad) / **Show in Finder** (Mac) from the session detail.
 
+- Live Activity (iPhone/iPad, optional): recording state, elapsed time and clipping on the Lock Screen and in the Dynamic Island.
+
 - English and Spanish (follows the system or per-app language).
 
 ## Product Vision

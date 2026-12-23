@@ -19,7 +19,7 @@ struct FirstUseExplanationView: View {
                     .multilineTextAlignment(.center)
                 Text("Session Recorder uses audio input to show levels and record from your mixer, audio interface or microphone.")
                     .multilineTextAlignment(.center)
-                Text("Your recordings stay on this device.")
+                Text("Your recordings are saved on this device, or in the folder you choose.")
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }

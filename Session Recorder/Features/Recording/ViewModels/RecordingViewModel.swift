@@ -78,6 +78,14 @@ final class RecordingViewModel: ObservableObject {
     private var liveInfoTask: Task<Void, Never>?
     private var countdownTask: Task<Void, Never>?
     private var countdownStart: ContinuousClock.Instant?
+    #if os(iOS)
+    /// Recording on the Lock Screen and in the Dynamic Island (see +LiveActivity).
+    let liveActivity = RecordingActivityService()
+    /// Recorded time of the most recent clip, the one the Live Activity shows, and when that was updated.
+    var lastClipSeconds: TimeInterval?
+    var shownClipSeconds: TimeInterval?
+    var lastClipUpdate: Date?
+    #endif
     /// Previews only: display state is set directly; no capture, files or source observation.
     private var isPreview = false
     /// Previews only: whether Resume is possible (replaces the device/interruption check).
@@ -132,6 +140,14 @@ final class RecordingViewModel: ObservableObject {
                 preventIdleSleep(state.hasActiveRecording)
             }
             .store(in: &cancellables)
+        // The Live Activity also appears or disappears at once (live-activity RF-8).
+        settings.$settings
+            .map(\.liveActivity)
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.refreshLiveActivity() }
+            .store(in: &cancellables)
         #endif
     }
 
@@ -180,6 +196,7 @@ final class RecordingViewModel: ObservableObject {
     /// A window became active: a recording paused by a call that could not continue in the background does now.
     func appDidBecomeActive() {
         resumeAfterInterruption()
+        refreshLiveActivity()
     }
 
     /// iOS: the audio session switches to playback, so capture stops while the library plays.
@@ -313,6 +330,8 @@ final class RecordingViewModel: ObservableObject {
         if state == .idle { resetAudioArrival() }
         state = .recording
         lockSource()
+        // Before the update below, which can already end the recording.
+        liveActivityRecordingStarted()
         #if os(iOS)
         showsDoNotDisturbTip = !settings.isDoNotDisturbTipDismissed
         #endif
@@ -416,6 +435,7 @@ final class RecordingViewModel: ObservableObject {
         // Only a user pause fades out; after a disconnect/interruption there is no more input to fade.
         capture.setWritingPaused(true, fadeSeconds: reason == .user ? pauseFadeSeconds : 0)
         state = .paused(reason)
+        liveActivityStateChanged()
     }
 
     /// Valid name prefix from Settings (settings RF-7); "Session" if missing or invalid.
@@ -456,6 +476,7 @@ final class RecordingViewModel: ObservableObject {
         wantsResumeAfterInterruption = false
         resetAudioArrival()
         state = .recording
+        liveActivityStateChanged()
         // These notices ask for what just happened.
         if [.interrupted, .interruptionEnded, .noAudio].contains(notice?.kind) { dismissNotice() }
     }
@@ -487,7 +508,11 @@ final class RecordingViewModel: ObservableObject {
 
     /// Stops at once and saves in the background (saving can copy several GB to another drive).
     /// `makeNotice` gets the saved session name, or nil when there was no audio to save.
-    func finishRecording(notice makeNotice: @escaping (String?) -> RecordingNotice?) {
+    /// `automaticStop` is nil when the user stopped, or when the recording never started.
+    func finishRecording(
+        automaticStop: AutomaticStopReason? = nil,
+        notice makeNotice: @escaping (String?) -> RecordingNotice?
+    ) {
         guard state.hasActiveRecording, let writer, let startDate = recordingStartDate else { return }
         capture.stopWriting()
         writer.close()
@@ -495,6 +520,7 @@ final class RecordingViewModel: ObservableObject {
         liveInfoTask = nil
         let hasAudio = writer.framesWritten > 0
         let prefix = recordingNamePrefix
+        liveActivityRecordingStopped(reason: automaticStop)
 
         self.writer = nil
         recordingStartDate = nil
@@ -645,7 +671,11 @@ final class RecordingViewModel: ObservableObject {
         )
         checkStorage(remainingSeconds: liveInfo.remainingSeconds)
         checkAudioArrival()
+        updateLiveActivityClip()
     }
+
+    /// Recorded time so far, without paused time.
+    var recordedSeconds: TimeInterval { writer?.elapsedSeconds ?? 0 }
 
     // MARK: Source and meters (RF-2)
 
@@ -709,6 +739,9 @@ final class RecordingViewModel: ObservableObject {
         meters.levels = peaks.enumerated().map { index, peak in
             if RecordingLogic.isClipping(peak: peak) {
                 lastClipDates[index] = now
+                #if os(iOS)
+                if state == .recording { lastClipSeconds = recordedSeconds }
+                #endif
             }
             heldPeaks[index] = SettingsLogic.heldPeak(previous: heldPeaks[index], peak: peak, now: now, hold: hold)
             return ChannelLevel(
