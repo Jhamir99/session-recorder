@@ -12,6 +12,7 @@ struct TrimZoomView: View {
     let onDrag: (TimeInterval) -> Void
     let onDragEnd: () -> Void
     let onNudge: (TimeInterval) -> Void
+    let onClose: () -> Void
 
     @State private var width: CGFloat = 0
     /// Time of the edge when the drag began: the edge moves with the finger from where it was, so it is
@@ -26,12 +27,17 @@ struct TrimZoomView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(edge == .start
-                  ? String(localized: "Adjust the start", comment: "Trim: title of the enlarged waveform")
-                  : String(localized: "Adjust the end", comment: "Trim: title of the enlarged waveform"),
-                  systemImage: "plus.magnifyingglass")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.tint)
+            HStack {
+                Label(edge == .start
+                      ? String(localized: "Adjust the start", comment: "Trim: title of the enlarged waveform")
+                      : String(localized: "Adjust the end", comment: "Trim: title of the enlarged waveform"),
+                      systemImage: "plus.magnifyingglass")
+                    .fontWeight(.semibold)
+                Spacer()
+                Button("Done", action: onClose)
+                    .buttonStyle(.borderless)
+            }
+            .font(.subheadline)
             zoomedWaveform
                 .frame(height: 110)
             HStack(spacing: 8) {
@@ -112,7 +118,7 @@ struct TrimZoomView: View {
 #Preview("Trim zoom") {
     TrimZoomView(
         waveform: SessionDetailViewModel.previewWaveform(seconds: 120), window: 30...60, range: TrimRange(start: 41.2, end: 110),
-        edge: .start, progress: PlaybackProgress(), onDrag: { _ in }, onDragEnd: {}, onNudge: { _ in }
+        edge: .start, progress: PlaybackProgress(), onDrag: { _ in }, onDragEnd: {}, onNudge: { _ in }, onClose: {}
     )
     .padding()
 }

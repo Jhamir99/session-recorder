@@ -253,7 +253,8 @@ struct SessionDetailView: View {
                             progress: viewModel.progress,
                             onDrag: { viewModel.setTrimTime($0, for: edge, keepsZoom: true) },
                             onDragEnd: { viewModel.centerTrimZoom() },
-                            onNudge: { viewModel.nudgeTrimEdge(by: $0) }
+                            onNudge: { viewModel.nudgeTrimEdge(by: $0) },
+                            onClose: { viewModel.selectTrimEdge(nil) }
                         )
                         // Start and end are different controls: a drag never continues on the other one.
                         .id(edge)
