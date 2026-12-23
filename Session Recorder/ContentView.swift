@@ -280,7 +280,7 @@ struct ContentView: View {
         #endif
     }
 
-    private func recordScroll<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    private func recordScroll<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 8, content: content)
