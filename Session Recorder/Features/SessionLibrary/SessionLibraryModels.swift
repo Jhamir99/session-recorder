@@ -45,8 +45,9 @@ nonisolated struct SessionItem: Identifiable, Equatable, Hashable {
         case readable(SessionAudioInfo)
         /// The file is damaged or not audio: listed as "Can't be played" (RF-1).
         case unreadable
-        /// In iCloud Drive (or another provider) and not on this device yet; being downloaded
+        /// In iCloud Drive (or another provider) and not on this device; downloaded when it is opened
         /// (sessions-folder RF-4).
+        case notDownloaded
         case downloading
     }
 
@@ -62,9 +63,13 @@ nonisolated struct SessionItem: Identifiable, Equatable, Hashable {
         audio == .unreadable
     }
 
-    /// Not downloaded yet: cannot be played, trimmed or shared until it is.
     var isDownloading: Bool {
         audio == .downloading
+    }
+
+    /// Not downloaded yet: cannot be played, trimmed or shared until it is.
+    var isNotOnDevice: Bool {
+        audio == .notDownloaded || audio == .downloading
     }
 }
 

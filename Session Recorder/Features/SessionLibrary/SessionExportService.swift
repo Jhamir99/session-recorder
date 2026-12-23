@@ -10,6 +10,8 @@ nonisolated struct SessionExportService: Sendable {
         case cancelled
         case notEnoughStorage
         case cannotConvert
+        /// WAV/AIFF cannot hold 4 GB or more.
+        case tooLargeForFormat
     }
 
     let exportRoot: URL
@@ -26,6 +28,7 @@ nonisolated struct SessionExportService: Sendable {
         info: SessionAudioInfo,
         progress: (Double) -> Void = { _ in }
     ) throws -> URL {
+        guard SessionLibraryLogic.fitsFormatLimit(choice: choice, info: info) else { throw ExportError.tooLargeForFormat }
         let estimated = SessionLibraryLogic.estimatedExportBytes(choice: choice, info: info)
         guard SessionLibraryStore.freeBytes(at: exportRoot.deletingLastPathComponent()) >= estimated + 10_000_000 else {
             throw ExportError.notEnoughStorage

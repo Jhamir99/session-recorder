@@ -104,6 +104,15 @@ nonisolated enum SessionLibraryLogic {
         return Int64(bytes.rounded())
     }
 
+    /// WAV and AIFF store sizes in 32 bits, so a file cannot reach 4 GB (some space is left for the header).
+    static let maximumWAVBytes: Int64 = 4_294_967_295 - 65_536
+
+    /// False when the session is too long for the format (RF-6).
+    static func fitsFormatLimit(choice: ExportChoice, info: SessionAudioInfo) -> Bool {
+        guard [.wav, .aiff].contains(choice.format) else { return true }
+        return estimatedExportBytes(choice: choice, info: info) <= maximumWAVBytes
+    }
+
     /// Whether the estimate is exact (PCM) or shown as "About …".
     static func isExactEstimate(_ format: ExportFormat) -> Bool {
         [.original, .wav, .aiff].contains(format)

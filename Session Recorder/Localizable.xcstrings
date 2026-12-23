@@ -657,6 +657,16 @@
         }
       }
     },
+    "Download" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargar"
+          }
+        }
+      }
+    },
     "Downloading…" : {
       "localizations" : {
         "es" : {
@@ -794,6 +804,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entendido"
+          }
+        }
+      }
+    },
+    "In iCloud Drive" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En iCloud Drive"
           }
         }
       }
@@ -1146,6 +1166,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No hay dispositivos de entrada de audio disponibles."
+          }
+        }
+      }
+    },
+    "No audio is arriving, so the recording was paused. Check the connection and tap Resume." : {
+      "comment" : "Recording notice",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No llega audio, así que la grabación se ha puesto en pausa. Revisa la conexión y toca Reanudar."
           }
         }
       }
@@ -1738,6 +1769,17 @@
         }
       }
     },
+    "Saving the session…" : {
+      "comment" : "Recording notice",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardando la sesión…"
+          }
+        }
+      }
+    },
     "Segmented" : {
       "comment" : "Settings option value",
       "localizations" : {
@@ -2126,6 +2168,17 @@
         }
       }
     },
+    "The recording is still paused after the call or other app. Tap Resume to continue." : {
+      "comment" : "Recording notice",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación sigue en pausa después de la llamada u otra app. Toca Reanudar para continuar."
+          }
+        }
+      }
+    },
     "The selected audio device" : {
       "comment" : "Used when the disconnected device name is unknown",
       "localizations" : {
@@ -2169,6 +2222,17 @@
         }
       }
     },
+    "The session could not be downloaded. Check your connection and try again." : {
+      "comment" : "iCloud download error",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo descargar la sesión. Revisa tu conexión e inténtalo de nuevo."
+          }
+        }
+      }
+    },
     "The session could not be renamed. Please try again." : {
       "comment" : "Rename error",
       "localizations" : {
@@ -2180,6 +2244,28 @@
         }
       }
     },
+    "The session couldn't be saved in your sessions folder, so it was saved in the App Folder: %@" : {
+      "comment" : "Recording notice",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sesión no se pudo guardar en tu carpeta de sesiones, así que se guardó en la carpeta de la app: %@"
+          }
+        }
+      }
+    },
+    "The session couldn't be saved. The recording is kept and will be saved the next time you open the app." : {
+      "comment" : "Recording notice",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar la sesión. La grabación se conserva y se guardará la próxima vez que abras la app."
+          }
+        }
+      }
+    },
     "The session will be moved to the Trash." : {
       "comment" : "Delete confirmation",
       "localizations" : {
@@ -2187,17 +2273,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La sesión se moverá a la papelera."
-          }
-        }
-      }
-    },
-    "The sessions folder isn't available, so the session was saved in the App Folder: %@" : {
-      "comment" : "Recording notice",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La carpeta de sesiones no está disponible, así que la sesión se guardó en la carpeta de la app: %@"
           }
         }
       }
@@ -2281,6 +2356,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esta sesión está en iCloud Drive y se está descargando en este dispositivo."
+          }
+        }
+      }
+    },
+    "This session is too long for %@, which is limited to 4 GB. Choose FLAC, Apple Lossless or Original." : {
+      "comment" : "Export: file too large for WAV/AIFF",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sesión es demasiado larga para %@, que tiene un límite de 4 GB. Elige FLAC, Apple Lossless u Original."
           }
         }
       }

@@ -11,6 +11,7 @@ import os
 final class AudioCaptureService: ObservableObject {
     /// Linear peak per selected channel (0...1), in selection order (mono: 1, stereo: left, right).
     @Published private(set) var peaks: [Float] = []
+    /// False when capture could not start or stopped by itself, so the next `start` tries again.
     @Published private(set) var isRunning = false
     /// Format delivered to the app, e.g. `48000 Hz · 10 ch · Float32 non-interleaved` (debug line).
     @Published private(set) var nativeFormatDescription: String?
@@ -23,6 +24,11 @@ final class AudioCaptureService: ObservableObject {
         case deviceDisconnected
         /// iOS: a call or another app took the audio input.
         case interruptionBegan
+        /// iOS: the interruption ended and capture was started again (when the system allowed it).
+        /// `shouldResume`: the system recommends continuing.
+        case interruptionEnded(shouldResume: Bool)
+        /// Capture stopped and must be started again (iOS: the audio services restarted).
+        case captureLost
         /// Writing or capture failed; nothing more is written.
         case failed(String)
     }
@@ -39,6 +45,8 @@ final class AudioCaptureService: ObservableObject {
     private let processingQueue = DispatchQueue(label: "SessionRecorder.AudioCapture", qos: .userInteractive)
     private var processor: CaptureSampleProcessor?
     private var current: (deviceID: String, channelNumbers: [Int])?
+    /// Increases with every (re)start and stop, so the result of an older start is ignored.
+    private var startGeneration = 0
     /// Processor and device readable from notification threads, so writing pauses without waiting
     /// for the main thread (no audio from another input gets into the file).
     nonisolated private let active = OSAllocatedUnfairLock<(processor: CaptureSampleProcessor, deviceID: String)?>(initialState: nil)
@@ -58,6 +66,10 @@ final class AudioCaptureService: ObservableObject {
         let center = NotificationCenter.default
         observers.forEach { center.removeObserver($0) }
     }
+
+    /// Buffers received so far that contain every selected channel. When it stops growing, no usable audio
+    /// is arriving (the recording view model checks it every second).
+    var receivedBufferCount: Int { processor?.receivedBufferCount ?? 0 }
 
     /// Starts capturing `channelNumbers` (1-based, selection order) of the device with `deviceID`.
     /// Does nothing if the same device and channels are already running.
@@ -82,9 +94,9 @@ final class AudioCaptureService: ObservableObject {
             }
         )
         #if os(iOS)
-        try startEngine(processor: processor)
+        let engine = makeEngine(processor: processor)
         #else
-        try startCaptureSession(deviceID: deviceID, processor: processor)
+        let session = try makeCaptureSession(deviceID: deviceID, processor: processor)
         #endif
 
         self.processor = processor
@@ -92,7 +104,13 @@ final class AudioCaptureService: ObservableObject {
         active.withLock { $0 = (processor, deviceID) }
         peaks = Array(repeating: 0, count: channelNumbers.count)
         nativeFormatDescription = nil
+        // Starting is asynchronous; `isRunning` goes back to false if it fails.
         isRunning = true
+        #if os(iOS)
+        Task { await runEngine(engine, processor: processor) }
+        #else
+        Task { await runSession(session) }
+        #endif
     }
 
     // MARK: Writing (RF-3, RF-5)
@@ -114,6 +132,7 @@ final class AudioCaptureService: ObservableObject {
     }
 
     func stop() {
+        startGeneration += 1
         active.withLock { $0 = nil }
         processor?.setWriter(nil)
         #if os(iOS)
@@ -128,19 +147,41 @@ final class AudioCaptureService: ObservableObject {
     }
 
     /// Restarts capture of the same device and channels, keeping the writer (device reconnected,
-    /// interruption ended). The paused state of writing is not changed.
-    func restartCapture() {
-        guard let processor, let current else { return }
+    /// interruption ended, no audio arriving). The paused state of writing is not changed.
+    /// Returns whether capture is running.
+    @discardableResult
+    func restartCapture() async -> Bool {
+        guard let processor, let current else { return false }
         #if os(iOS)
-        if let engine { runEngine(engine, processor: processor) }
+        return await runEngine(engine ?? makeEngine(processor: processor), processor: processor)
         #else
         stopCaptureSession()
         do {
-            try startCaptureSession(deviceID: current.deviceID, processor: processor)
+            return await runSession(try makeCaptureSession(deviceID: current.deviceID, processor: processor))
         } catch {
             logger.error("Cannot restart capture: \(String(describing: error), privacy: .public)")
+            startGeneration += 1
+            captureDidStop()
+            return false
         }
         #endif
+    }
+
+    /// Applies the result of a start unless a newer start or a stop replaced it.
+    private func finishStart(generation: Int, started: Bool) -> Bool {
+        guard generation == startGeneration, processor != nil else { return isRunning }
+        if started {
+            if !isRunning { isRunning = true }
+        } else {
+            captureDidStop()
+        }
+        return started
+    }
+
+    /// Capture is not running any more, but its device, channels and writer are kept for a restart.
+    private func captureDidStop() {
+        isRunning = false
+        peaks = Array(repeating: 0, count: peaks.count)
     }
 
     // MARK: Interruptions (RF-8)
@@ -179,14 +220,35 @@ final class AudioCaptureService: ObservableObject {
             pauseWriting(andSend: .interruptionBegan)
             Task { @MainActor [weak self] in self?.isInterrupted = true }
         })
-        // The interruption ended (with or without a recommendation to resume): meters come back and a
-        // recording paused by the interruption continues (RecordingViewModel.resumeAfterInterruption).
+        // The interruption ended: meters come back, and a recording paused by it continues when the system
+        // recommends it (RecordingViewModel.resumeAfterInterruption).
         observers.append(center.addObserver(forName: AVAudioSession.resumptionRecommendationNotification, object: nil, queue: nil) {
+            [weak self] notification in
+            let context = notification.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext
+            let shouldResume = context?.recommendation == .shouldResume
+            Task { @MainActor [weak self] in await self?.interruptionEnded(shouldResume: shouldResume) }
+        })
+        // The app could activate the session again (e.g. it was opened after a call) without a recommendation:
+        // the input is free, so Record and Resume must not stay disabled.
+        observers.append(center.addObserver(forName: AVAudioSession.didBecomeActiveNotification, object: nil, queue: nil) {
             [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, isInterrupted else { return }
+                await interruptionEnded(shouldResume: false)
+            }
+        })
+        // The system audio services restarted: the engine is no longer valid and the input route is lost.
+        observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) {
+            [weak self] _ in
+            guard let self else { return }
+            active.withLock { $0?.processor }?.setWritingPaused(true)
+            Task { @MainActor [weak self] in
+                guard let self, processor != nil else { return }
+                discardEngine()
+                startGeneration += 1
+                captureDidStop()
                 isInterrupted = false
-                restartCapture()
+                events.send(.captureLost)
             }
         })
         #else
@@ -205,12 +267,26 @@ final class AudioCaptureService: ObservableObject {
             let description = error?.localizedDescription ?? "Capture error"
             active.withLock { $0?.processor }?.setWriter(nil)
             Task { @MainActor [weak self] in
-                self?.logger.error("Capture failed: \(description, privacy: .public)")
-                self?.events.send(.failed(description))
+                guard let self else { return }
+                logger.error("Capture failed: \(description, privacy: .public)")
+                // The session stopped by itself: the next start must create a new one.
+                startGeneration += 1
+                captureDidStop()
+                events.send(.failed(description))
             }
         })
         #endif
     }
+
+    #if os(iOS)
+    private func interruptionEnded(shouldResume: Bool) async {
+        // Both notifications can arrive for one interruption; restarting twice would leave a gap.
+        let needsRestart = isInterrupted || !isRunning
+        isInterrupted = false
+        if needsRestart { await restartCapture() }
+        events.send(.interruptionEnded(shouldResume: shouldResume))
+    }
+    #endif
 
     private func apply(_ update: CaptureSampleProcessor.Update) {
         guard isRunning else { return }
@@ -227,7 +303,7 @@ final class AudioCaptureService: ObservableObject {
     /// All engine work (tap, start, restart, stop) runs on `processingQueue`, so a configuration change
     /// never races with a start/stop, and the tap is only installed while the engine is stopped
     /// (installing it with a stale hardware format raises an exception).
-    private func startEngine(processor: CaptureSampleProcessor) throws {
+    private func makeEngine(processor: CaptureSampleProcessor) -> AVAudioEngine {
         let engine = AVAudioEngine()
         // A route, rate or channel-count change stops the engine; restart it with the new input format.
         configurationObserver = NotificationCenter.default.addObserver(
@@ -238,60 +314,80 @@ final class AudioCaptureService: ObservableObject {
             nonisolated(unsafe) let changedEngine = notification.object as AnyObject?
             Task { @MainActor [weak self] in
                 guard let self, let current = self.engine, current === changedEngine else { return }
-                self.runEngine(current, processor: processor)
+                await self.runEngine(current, processor: processor)
             }
         }
         self.engine = engine
-        runEngine(engine, processor: processor)
+        return engine
     }
 
     /// (Re)installs the tap with the current hardware format and starts the engine, on the processing queue.
-    private func runEngine(_ engine: AVAudioEngine, processor: CaptureSampleProcessor) {
+    /// Returns whether the engine is running.
+    @discardableResult
+    private func runEngine(_ engine: AVAudioEngine, processor: CaptureSampleProcessor) async -> Bool {
+        // Stopped or replaced before this start could run.
+        guard engine === self.engine else { return isRunning }
+        startGeneration += 1
+        let generation = startGeneration
         // AVAudioEngine is Sendable, so it can be used on the processing queue directly.
         let runningEngine = engine
         let logger = self.logger
-        processingQueue.async {
-            // After an interruption the session is inactive; activating an active session does nothing.
-            try? AVAudioSession.sharedInstance().setActive(true)
-            runningEngine.stop()
-            let input = runningEngine.inputNode
-            input.removeTap(onBus: 0)
-            let format = input.inputFormat(forBus: 0)
-            guard format.channelCount > 0, format.sampleRate > 0 else {
-                logger.error("No audio input available for the engine")
-                return
-            }
-            // Deprecated in iOS 27 in favor of the throwing variant, which this SDK only exposes to Swift as
-            // the internal `__installTap`; keep this until Apple ships the Swift wrapper.
-            input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
-                processor.process(buffer)
-            }
-            runningEngine.prepare()
-            do {
-                try runningEngine.start()
-            } catch {
-                logger.error("Cannot start audio engine: \(error.localizedDescription, privacy: .public)")
+        let started = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            processingQueue.async {
+                // After an interruption the session is inactive; activating an active session does nothing.
+                do {
+                    try AVAudioSession.sharedInstance().setActive(true)
+                } catch {
+                    logger.error("Cannot activate the audio session: \(error.localizedDescription, privacy: .public)")
+                }
+                runningEngine.stop()
+                let input = runningEngine.inputNode
+                input.removeTap(onBus: 0)
+                let format = input.inputFormat(forBus: 0)
+                guard format.channelCount > 0, format.sampleRate > 0 else {
+                    logger.error("No audio input available for the engine")
+                    continuation.resume(returning: false)
+                    return
+                }
+                // Deprecated in iOS 27 in favor of the throwing variant, which this SDK only exposes to Swift as
+                // the internal `__installTap`; keep this until Apple ships the Swift wrapper.
+                input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+                    processor.process(buffer)
+                }
+                runningEngine.prepare()
+                do {
+                    try runningEngine.start()
+                    continuation.resume(returning: true)
+                } catch {
+                    logger.error("Cannot start audio engine: \(error.localizedDescription, privacy: .public)")
+                    continuation.resume(returning: false)
+                }
             }
         }
+        return finishStart(generation: generation, started: started)
     }
 
-    private func stopEngine() {
+    /// Forgets the engine without using it (it is not valid after the audio services restarted).
+    private func discardEngine() {
         if let configurationObserver {
             NotificationCenter.default.removeObserver(configurationObserver)
         }
         configurationObserver = nil
-        guard let engine else { return }
-        let stoppingEngine = engine
+        engine = nil
+    }
+
+    private func stopEngine() {
+        guard let stoppingEngine = engine else { return }
+        discardEngine()
         processingQueue.async {
             stoppingEngine.stop()
             stoppingEngine.inputNode.removeTap(onBus: 0)
         }
-        self.engine = nil
     }
     #else
     // MARK: macOS — AVCaptureSession
 
-    private func startCaptureSession(deviceID: String, processor: CaptureSampleProcessor) throws {
+    private func makeCaptureSession(deviceID: String, processor: CaptureSampleProcessor) throws -> AVCaptureSession {
         guard let device = AVCaptureDevice(uniqueID: deviceID) else { throw StartError.deviceUnavailable }
         let input: AVCaptureDeviceInput
         do {
@@ -326,11 +422,26 @@ final class AudioCaptureService: ObservableObject {
         output.setSampleBufferDelegate(processor, queue: processingQueue)
 
         self.session = session
+        return session
+    }
+
+    /// Starts the session on the processing queue. Returns whether it is running.
+    @discardableResult
+    private func runSession(_ session: AVCaptureSession) async -> Bool {
+        // Stopped or replaced before this start could run.
+        guard session === self.session else { return isRunning }
+        startGeneration += 1
+        let generation = startGeneration
         // AVCaptureSession is designed to be started/stopped from a background queue.
         nonisolated(unsafe) let runningSession = session
-        processingQueue.async {
-            runningSession.startRunning()
+        let started = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            processingQueue.async {
+                runningSession.startRunning()
+                continuation.resume(returning: runningSession.isRunning)
+            }
         }
+        if !started { logger.error("Cannot start the capture session") }
+        return finishStart(generation: generation, started: started)
     }
 
     private func stopCaptureSession() {
@@ -363,6 +474,9 @@ nonisolated final class CaptureSampleProcessor: NSObject, AVCaptureAudioDataOutp
     private var lastReport = Date.distantPast
     private var lastNativeFormat: AVAudioFormat?
     private var converter: AVAudioConverter?
+    private let bufferCount = OSAllocatedUnfairLock(initialState: 0)
+    /// See `AudioCaptureService.receivedBufferCount`.
+    var receivedBufferCount: Int { bufferCount.withLock { $0 } }
 
     // Writing state: set from the main actor, used on the capture thread; guarded by `writeLock`.
     private let writeLock = NSLock()
@@ -389,6 +503,8 @@ nonisolated final class CaptureSampleProcessor: NSObject, AVCaptureAudioDataOutp
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let buffer = Self.floatBuffer(from: sampleBuffer, converter: &converter, lastFormat: &lastNativeFormat) else { return }
         accumulate(buffer.pcm, formatChanged: buffer.formatChanged)
+        guard hasSelectedChannels(buffer.pcm) else { return }
+        bufferCount.withLock { $0 += 1 }
         write(buffer.pcm)
     }
 
@@ -399,7 +515,16 @@ nonisolated final class CaptureSampleProcessor: NSObject, AVCaptureAudioDataOutp
             lastNativeFormat = buffer.format
         }
         accumulate(buffer, formatChanged: formatChanged)
+        guard hasSelectedChannels(buffer) else { return }
+        bufferCount.withLock { $0 += 1 }
         write(buffer)
+    }
+
+    /// False while the input delivers fewer channels than selected (e.g. iOS closed a mixer's extra inputs).
+    /// Those buffers are not written: recording silence instead would hide the problem.
+    private func hasSelectedChannels(_ buffer: AVAudioPCMBuffer) -> Bool {
+        let available = Int(buffer.format.channelCount)
+        return channelIndexes.allSatisfy { $0 < available }
     }
 
     // MARK: Writing
@@ -501,13 +626,8 @@ nonisolated final class CaptureSampleProcessor: NSObject, AVCaptureAudioDataOutp
 
         selected.frameLength = buffer.frameLength
         let frameCount = Int(buffer.frameLength)
-        let available = Int(buffer.format.channelCount)
         for (position, index) in channelIndexes.enumerated() where position < Int(selectedFormat.channelCount) {
-            if index < available {
-                destination[position].update(from: source[index], count: frameCount)
-            } else {
-                destination[position].update(repeating: 0, count: frameCount)
-            }
+            destination[position].update(from: source[index], count: frameCount)
         }
         if sameRate { return selected }
 

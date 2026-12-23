@@ -56,7 +56,12 @@ struct ExportSheet: View {
                         }
                         LabeledContent("Estimated size", value: viewModel.estimateText ?? "…")
                     } footer: {
-                        Text(footerText)
+                        if let message = viewModel.formatLimitMessage {
+                            Text(message)
+                                .foregroundStyle(.red)
+                        } else {
+                            Text(footerText)
+                        }
                     }
                     .disabled(isExporting)
                 }
@@ -175,11 +180,11 @@ struct ExportSheet: View {
             Spacer()
             #if os(macOS)
             Button("Save…") { perform(.save) }
-                .disabled(viewModel.session.audioInfo == nil)
+                .disabled(!viewModel.canExport)
             #endif
             Button("Share…", systemImage: "square.and.arrow.up") { perform(.share) }
                 .buttonStyle(.borderedProminent)
-                .disabled(viewModel.session.audioInfo == nil)
+                .disabled(!viewModel.canExport)
                 #if os(macOS)
                 .background(SystemSharePresenter(url: $shareURL))
                 #endif

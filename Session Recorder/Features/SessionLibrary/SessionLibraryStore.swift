@@ -19,11 +19,11 @@ nonisolated struct SessionLibraryStore: Sendable {
     /// Every `.caf` file, newest first, with audio info still `.loading` (fast: no audio is read).
     /// Other files and folders are ignored. A missing folder means no sessions.
     /// iCloud Drive files that are not on the device (`.Name.caf.icloud` placeholders, or files not downloaded)
-    /// are listed as `.downloading` and their download is requested (sessions-folder RF-4).
+    /// are listed as `.notDownloaded` or `.downloading`; listing never downloads them (sessions-folder RF-4).
     func listSessions(calendar: Calendar = .current) -> [SessionItem] {
         let keys: [URLResourceKey] = [
             .isRegularFileKey, .creationDateKey, .contentModificationDateKey, .fileSizeKey, .fileIdentifierKey,
-            .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey
+            .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey, .ubiquitousItemIsDownloadingKey
         ]
         let urls = (try? FileManager.default.contentsOfDirectory(
             at: sessionsDirectory,
@@ -44,8 +44,12 @@ nonisolated struct SessionLibraryStore: Sendable {
                 guard let values = try? listedURL.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { return nil }
                 let isNotDownloaded = isPlaceholder
                     || (values.isUbiquitousItem == true && values.ubiquitousItemDownloadingStatus != .current)
-                if isNotDownloaded {
-                    try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+                let audio: SessionItem.AudioState = if !isNotDownloaded {
+                    .loading
+                } else if values.ubiquitousItemIsDownloading == true {
+                    .downloading
+                } else {
+                    .notDownloaded
                 }
                 let name = url.deletingPathExtension().lastPathComponent
                 return SessionItem(
@@ -58,11 +62,16 @@ nonisolated struct SessionLibraryStore: Sendable {
                         calendar: calendar
                     ),
                     fileSizeBytes: Int64(values.fileSize ?? 0),
-                    audio: isNotDownloaded ? .downloading : .loading,
+                    audio: audio,
                     fileID: values.fileIdentifier
                 )
             }
         return SessionLibraryLogic.sorted(items)
+    }
+
+    /// Asks iCloud Drive for the file; the list shows its progress until it is on the device.
+    static func startDownload(of url: URL) throws {
+        try FileManager.default.startDownloadingUbiquitousItem(at: url)
     }
 
     /// Duration and format from the file header; `.unreadable` when the file is not usable audio.

@@ -50,6 +50,11 @@ final class SessionDetailViewModel: ObservableObject {
         self.handoff = handoff ?? .none
         player.onFinish = { [weak self] in self?.playbackStopped() }
         player.onInterruption = { [weak self] in self?.playbackStopped() }
+        player.onReset = { [weak self] in
+            guard let self, isPlayable else { return }
+            stopPlayback()
+            preparePlayer()
+        }
     }
 
     deinit {
@@ -62,7 +67,7 @@ final class SessionDetailViewModel: ObservableObject {
     /// Reads the header if the list had not yet, then loads the waveform (cache or computed).
     func load() {
         // iCloud file not on the device yet: loaded when the library sees it downloaded (sessionDidChange).
-        guard loadTask == nil, !isPreview, !session.isDownloading else { return }
+        guard loadTask == nil, !isPreview, !session.isNotOnDevice else { return }
         let url = session.url
         let service = waveformService
         loadTask = Task { [weak self] in
@@ -99,7 +104,7 @@ final class SessionDetailViewModel: ObservableObject {
     /// The session was renamed (same file): keep playback and the waveform, update name and URL.
     func sessionDidChange(_ updated: SessionItem) {
         guard updated.id == session.id else { return }
-        if session.isDownloading, !updated.isDownloading {
+        if session.isNotOnDevice, updated.audio != session.audio {
             session.audio = updated.audio
             load()
         }

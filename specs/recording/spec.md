@@ -39,6 +39,7 @@ Session Recorder lets DJs/musicians record sessions from a USB-C mixer/interface
 - When the user taps the record button, the system shall start recording the selected channels at the selected quality into a new **CAF file with uncompressed PCM** (mono file for mono, stereo file for stereo with left/right as selected).
 - When recording starts, the system shall show the recording state (RF-4) within about 1 second.
 - If recording cannot start (for example, the device is unavailable or there is not enough free storage for at least 1 minute of recording), then the system shall show a small error message explaining why, stay idle, and leave no file behind.
+- If no audio arrives from the input within a few seconds after starting, the system shall treat it as a failed start (same rule): `REC` shall not stay on while nothing is recorded.
 - The first time the user starts a recording on iPhone/iPad, the system shall show a dismissible tip suggesting enabling Do Not Disturb, because calls pause the recording (RF-8). The tip shall not appear again after it is dismissed.
 
 ### RF-4: Recording state UI
@@ -63,6 +64,8 @@ Session Recorder lets DJs/musicians record sessions from a USB-C mixer/interface
 - After saving, the system shall return to the idle state and show a small confirmation (for example, "Saved: Session 2026-11-11 22.30.15").
 - Saved sessions shall be stored in the app's local storage so that the session library feature can list them and they can be made visible in Files (iPhone/iPad) / Finder (Mac).
 - If the recording contains no audio (stopped before any audio was written), the system shall discard it and not create a session.
+- Saving shall not block the app. If it takes more than a moment (for example, copying to an external drive), a "Saving the session…" notice is shown.
+- If the session cannot be saved in any folder, the system shall keep the recording, say so, and save it on the next launch.
 
 ### RF-7: Background recording and sleep
 - While recording or paused, the system shall keep recording when the app goes to the background or the iPhone/iPad is locked.
@@ -72,7 +75,9 @@ Session Recorder lets DJs/musicians record sessions from a USB-C mixer/interface
 - **Device disconnected:** When the recording device disconnects while recording, the system shall pause automatically, keep the audio recorded so far, and show a notice ("<device> disconnected. Recording paused."). The device shall not be changed automatically while a recording exists (audio-devices-list RF-7).
   - While the device is disconnected, **Resume** shall be disabled and **Stop** shall save the session (RF-6).
   - When the same device reconnects, the system shall enable **Resume** to continue in the same file; it shall not resume automatically.
-- **Call or another app taking audio (iPhone/iPad):** When the system interrupts audio input, the recording shall pause automatically and show a notice ("Recording paused by a call or another app."). When the interruption ends, the system shall not resume automatically; the user taps **Resume** when ready.
+- **Call or another app taking audio (iPhone/iPad):** When the system interrupts audio input, the recording shall pause automatically and show a notice ("Recording paused by a call or another app. It continues when it ends."). When the interruption ends and the system recommends resuming, the recording shall continue by itself in the same file (changed 2026-12-23). If iOS does not allow capture in the background, it continues when the user opens the app. If the system does not recommend resuming, the recording stays paused with a notice and the user taps **Resume**. A recording paused by the user stays paused. Ringtones and alarms alone do not pause the recording.
+- **No audio arriving:** When no usable audio arrives for about 4 seconds while recording (capture stopped, or the device delivers fewer channels than selected), the system shall pause and show a notice instead of keeping `REC` or writing silence. **Resume** starts capture again and continues in the same file.
+- **Several windows (iPad/Mac):** All windows show and control the same recording. Opening or closing a window shall not affect it.
 - **Mac:** Calls or other apps using audio input shall not pause the recording.
 - **Low storage:** When the remaining recording time falls to about 10 minutes, the system shall show a warning once per recording. When the remaining recording time reaches about 1 minute, the system shall stop and save the session (RF-6) and show a notice explaining that storage is full.
 - **App terminated during recording:** If the app is terminated (crash or system termination) while recording, the audio written so far shall remain in a readable file; on next launch the system shall save it as a session (RF-6 naming) and show a small notice that an interrupted recording was recovered.

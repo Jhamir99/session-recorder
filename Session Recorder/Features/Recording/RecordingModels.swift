@@ -22,6 +22,8 @@ enum RecordingPauseReason: Equatable {
     case deviceDisconnected
     /// A call or another app took the audio input (iPhone/iPad).
     case interruption
+    /// No usable audio arrived for a few seconds, or capture could not be started again.
+    case noAudio
 }
 
 enum RecordingState: Equatable {
@@ -73,10 +75,18 @@ struct RecordingNotice: Identifiable, Equatable {
         case startFailed(RecordingStartError)
         case deviceDisconnected(deviceName: String)
         case interrupted
+        /// The interruption ended but the recording did not continue by itself.
+        case interruptionEnded
+        /// Nothing arrives from the input: the recording was paused instead of showing REC without audio.
+        case noAudio
         case lowStorageWarning(minutes: Int)
         /// Settings RF-8: stopped at the recording time limit.
         case timeLimitReached(limit: String, sessionName: String?)
         case storageFull(sessionName: String)
+        /// The finished file is being copied to a folder on another volume.
+        case saving
+        /// The session could not be saved in any folder; the file is kept and saved on the next launch.
+        case saveFailed
         /// Writing or capture failed; the recording was stopped and saved when it had audio.
         case recordingFailed(sessionName: String?)
     }
@@ -89,16 +99,19 @@ struct RecordingNotice: Identifiable, Equatable {
         case error
         case warning
         case success
+        case progress
     }
 
     var severity: Severity {
         switch kind {
-        case .startFailed, .storageFull, .recordingFailed:
+        case .startFailed, .storageFull, .recordingFailed, .saveFailed, .noAudio:
             .error
-        case .savedInAppFolder, .deviceDisconnected, .interrupted, .lowStorageWarning, .timeLimitReached(_, nil):
+        case .savedInAppFolder, .deviceDisconnected, .interrupted, .interruptionEnded, .lowStorageWarning, .timeLimitReached(_, nil):
             .warning
         case .saved, .recovered, .timeLimitReached:
             .success
+        case .saving:
+            .progress
         }
     }
 
@@ -109,7 +122,7 @@ struct RecordingNotice: Identifiable, Equatable {
             name
         case .timeLimitReached(_, let name), .recordingFailed(let name):
             name
-        case .startFailed, .deviceDisconnected, .interrupted, .lowStorageWarning:
+        case .startFailed, .deviceDisconnected, .interrupted, .interruptionEnded, .noAudio, .lowStorageWarning, .saving, .saveFailed:
             nil
         }
     }
@@ -119,7 +132,7 @@ struct RecordingNotice: Identifiable, Equatable {
         case .saved(let name):
             String(localized: "Saved: \(name)", comment: "Recording notice")
         case .savedInAppFolder(let name):
-            String(localized: "The sessions folder isn't available, so the session was saved in the App Folder: \(name)", comment: "Recording notice")
+            String(localized: "The session couldn't be saved in your sessions folder, so it was saved in the App Folder: \(name)", comment: "Recording notice")
         case .recovered(let name):
             String(localized: "Recovered an interrupted recording: \(name)", comment: "Recording notice")
         case .startFailed(.permissionRequired):
@@ -136,6 +149,14 @@ struct RecordingNotice: Identifiable, Equatable {
             String(localized: "\(deviceName) disconnected. Recording paused.", comment: "Recording notice")
         case .interrupted:
             String(localized: "Recording paused by a call or another app. It continues when it ends.", comment: "Recording notice")
+        case .interruptionEnded:
+            String(localized: "The recording is still paused after the call or other app. Tap Resume to continue.", comment: "Recording notice")
+        case .noAudio:
+            String(localized: "No audio is arriving, so the recording was paused. Check the connection and tap Resume.", comment: "Recording notice")
+        case .saving:
+            String(localized: "Saving the session…", comment: "Recording notice")
+        case .saveFailed:
+            String(localized: "The session couldn't be saved. The recording is kept and will be saved the next time you open the app.", comment: "Recording notice")
         case .lowStorageWarning(let minutes):
             String(localized: "Storage is almost full: about \(minutes) minutes of recording left.", comment: "Recording notice")
         case .timeLimitReached(let limit, let name?):

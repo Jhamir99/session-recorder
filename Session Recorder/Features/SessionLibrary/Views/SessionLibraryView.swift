@@ -226,7 +226,7 @@ struct SessionLibraryView<Indicator: View>: View {
                 Button("Share…", systemImage: "square.and.arrow.up") {
                     viewModel.startShare(session)
                 }
-                .disabled(session.isUnreadable || session.isDownloading)
+                .disabled(session.isUnreadable || session.isNotOnDevice)
                 #if os(macOS)
                 Button("Show in Finder", systemImage: "folder") {
                     SessionLibraryStore.revealInFinder(session.url)

@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The app needs the 27 SDKs; the image's default Xcode can be older than the one used locally.
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build for macOS
+        run: >
+          xcodebuild build
+          -project "Session Recorder.xcodeproj"
+          -scheme "Session Recorder"
+          -destination "platform=macOS"
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Test on iOS Simulator
+        run: >
+          xcodebuild test
+          -project "Session Recorder.xcodeproj"
+          -scheme "Session Recorder"
+          -destination "platform=iOS Simulator,name=iPhone 18 Pro"
+          -resultBundlePath "$RUNNER_TEMP/Tests.xcresult"
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: ${{ runner.temp }}/Tests.xcresult
+          if-no-files-found: ignore

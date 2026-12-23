@@ -37,12 +37,18 @@ nonisolated enum SessionsFolderService {
         return (url, isStale)
     }
 
-    /// The folder exists and can be read (drive connected, not deleted, access still granted).
+    /// Name of the folder in a bookmark that cannot be resolved now (e.g. its drive is not connected).
+    static func folderName(inBookmark data: Data) -> String? {
+        URL.resourceValues(forKeys: [.nameKey], fromBookmarkData: data)?.name
+    }
+
+    /// The folder exists and can be used (drive connected, not deleted, access still granted, not read-only).
     static func isAvailable(_ url: URL) -> Bool {
         var isDirectory: ObjCBool = false
         return FileManager.default.fileExists(atPath: url.path(percentEncoded: false), isDirectory: &isDirectory)
             && isDirectory.boolValue
             && FileManager.default.isReadableFile(atPath: url.path(percentEncoded: false))
+            && FileManager.default.isWritableFile(atPath: url.path(percentEncoded: false))
     }
 
     // MARK: Moving sessions (RF-3)

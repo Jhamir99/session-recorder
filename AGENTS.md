@@ -15,7 +15,8 @@ SwiftUI app (early stage) for DJs/musicians to record sessions from a USB-C audi
 - Swift 5 (`SWIFT_VERSION=5.0`), generated Info.plist merged with `Session-Recorder-Info.plist` (iOS `UIBackgroundModes = audio`, `UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`), bundle `com.jfran.SessionRecorder`, `ITSAppUsesNonExemptEncryption = NO`, privacy manifest `Session Recorder/PrivacyInfo.xcprivacy` (update its API reasons when using new required-reason APIs).
 - Platforms in project settings: `iphoneos iphonesimulator macosx` (`TARGETED_DEVICE_FAMILY=1,2`); deployment targets are set to `27.0` in `project.pbxproj` (verify in Xcode before changing).
 - Entitlements (`Session Recorder/Session Recorder.entitlements`): App Sandbox, `com.apple.security.device.midi`, `com.apple.security.device.audio-input`, `com.apple.security.files.bookmarks.app-scope` (Mac: keep access to the chosen sessions folder); user-selected files read-write via `ENABLE_USER_SELECTED_FILES = readwrite` (Mac Save… when exporting). Microphone usage description is set via `INFOPLIST_KEY_NSMicrophoneUsageDescription` in `project.pbxproj`.
-- No test targets, CI workflows, package manifests, or lint/format config found.
+- Unit tests: target `Session RecorderTests` (folder `Session RecorderTests/`, Swift Testing: pure logic, and saving, listing, trimming and exporting files in temporary folders). Run them on an iOS Simulator: on Mac the host app would use the real sessions folder. No package manifests or lint/format config.
+- CI: `.github/workflows/ci.yml` builds for macOS and runs the unit tests on an iOS Simulator (GitHub Actions `xcode-27` image) on every pull request and push to `main`.
 
 ## Code layout
 - App entry/UI shell: `Session Recorder/MyApp.swift` (`@main`, Recording menu commands), `Session Recorder/ContentView.swift` (Record/Sessions tabs).
@@ -30,6 +31,7 @@ SwiftUI app (early stage) for DJs/musicians to record sessions from a USB-C audi
 - Primary dev loop: open `Session Recorder.xcodeproj` in Xcode; use SwiftUI `#Preview` and run on a chosen simulator/device.
 - CLI build (macOS): `xcodebuild -project "Session Recorder.xcodeproj" -scheme "Session Recorder" -configuration Debug -destination 'platform=macOS' build`
 - CLI build (iOS Simulator, pick an available one): `xcodebuild -project "Session Recorder.xcodeproj" -scheme "Session Recorder" -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build` (list available ones with `xcrun simctl list devices available`)
+- Unit tests: `xcodebuild -project "Session Recorder.xcodeproj" -scheme "Session Recorder" -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test`
 
 ## Conventions / constraints
 - UI text and code comments in English. The app is localized (English base + Spanish, `Session Recorder/Localizable.xcstrings`; microphone prompt in `InfoPlist.xcstrings`):

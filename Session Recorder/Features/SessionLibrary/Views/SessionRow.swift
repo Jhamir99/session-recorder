@@ -24,6 +24,10 @@ struct SessionRow: View {
                     Label("Can't be played", systemImage: "exclamationmark.triangle.fill")
                         .labelStyle(.titleAndIcon)
                         .foregroundStyle(.orange)
+                case .notDownloaded:
+                    Text(verbatim: "·")
+                    Label("In iCloud Drive", systemImage: "icloud.and.arrow.down")
+                        .labelStyle(.titleAndIcon)
                 case .downloading:
                     Text(verbatim: "·")
                     Label("Downloading…", systemImage: "icloud.and.arrow.down")
@@ -55,6 +59,10 @@ struct SessionRow: View {
         ))
         SessionRow(session: SessionItem(
             url: URL(fileURLWithPath: "/Sessions/In iCloud.caf"), name: "In iCloud",
+            recordedDate: .now, fileSizeBytes: 520_000_000, audio: .notDownloaded
+        ))
+        SessionRow(session: SessionItem(
+            url: URL(fileURLWithPath: "/Sessions/Downloading.caf"), name: "Downloading",
             recordedDate: .now, fileSizeBytes: 520_000_000, audio: .downloading
         ))
     }
