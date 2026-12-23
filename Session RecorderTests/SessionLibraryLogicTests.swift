@@ -58,7 +58,7 @@ struct SessionLibraryLogicTests {
         var shown: [String] = []
         for _ in 0..<5 {
             time = SessionLibraryLogic.nudgedTrimTime(time, by: 0.1)
-            shown.append(SessionLibraryLogic.formatTrimTime(time))
+            shown.append(SessionLibraryLogic.formatTrimTime(time, locale: Locale(identifier: "en_US")))
         }
         #expect(shown == ["0:10.1", "0:10.2", "0:10.3", "0:10.4", "0:10.5"])
     }
@@ -107,6 +107,7 @@ struct SessionLibraryLogicTests {
     @Test func formatsPlaybackTimes() {
         #expect(SessionLibraryLogic.formatPlaybackTime(125.9) == "2:05")
         #expect(SessionLibraryLogic.formatPlaybackTime(3735) == "1:02:15")
-        #expect(SessionLibraryLogic.formatTrimTime(125.5) == "2:05.5")
+        #expect(SessionLibraryLogic.formatTrimTime(125.5, locale: Locale(identifier: "en_US")) == "2:05.5")
+        #expect(SessionLibraryLogic.formatTrimTime(125.5, locale: Locale(identifier: "es_ES")) == "2:05,5")
     }
 }

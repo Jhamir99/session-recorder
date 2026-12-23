@@ -197,9 +197,9 @@ nonisolated enum SessionLibraryLogic {
             : String(format: "%d:%02d", minutes, secs)
     }
 
-    /// Trim handle times with tenths: `2:05.3`, `1:02:15.0`.
-    static func formatTrimTime(_ seconds: TimeInterval) -> String {
+    /// Trim handle times with tenths: `2:05.3`, `1:02:15.0` (`2:05,3` where the region uses a comma).
+    static func formatTrimTime(_ seconds: TimeInterval, locale: Locale = .current) -> String {
         let tenths = max(Int((seconds * 10).rounded(.down)), 0)
-        return "\(formatPlaybackTime(Double(tenths / 10))).\(tenths % 10)"
+        return formatPlaybackTime(Double(tenths / 10)) + (locale.decimalSeparator ?? ".") + String(tenths % 10)
     }
 }

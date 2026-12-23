@@ -153,8 +153,7 @@ private struct TrimOverlay: View {
             let startX = SessionLibraryLogic.xPosition(time: range.start, duration: duration, width: width)
             let endX = SessionLibraryLogic.xPosition(time: range.end, duration: duration, width: width)
             ZStack(alignment: .leading) {
-                Rectangle().fill(.black.opacity(0.45)).frame(width: max(startX, 0))
-                Rectangle().fill(.black.opacity(0.45)).frame(width: max(width - endX, 0)).offset(x: endX)
+                TrimDimming(startX: startX, endX: endX, width: width)
                 Rectangle()
                     .strokeBorder(.yellow, lineWidth: 2)
                     .frame(width: max(endX - startX, 2))
@@ -194,6 +193,22 @@ private struct TrimOverlay: View {
     }
 
     fileprivate static let space = "trimOverlay"
+}
+
+/// Darkens the parts outside the selection, with the rounded corners of the waveform background.
+struct TrimDimming: View {
+    let startX: CGFloat
+    let endX: CGFloat
+    let width: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            Rectangle().fill(.black.opacity(0.45)).frame(width: max(startX, 0))
+            Rectangle().fill(.black.opacity(0.45)).frame(width: max(width - endX, 0)).offset(x: endX)
+        }
+        .frame(width: width, alignment: .leading)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
 }
 
 /// Yellow bar of a trim edge.

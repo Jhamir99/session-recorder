@@ -2474,6 +2474,17 @@
         }
       }
     },
+    "Trim" : {
+      "comment" : "Title while trimming a session",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recortar"
+          }
+        }
+      }
+    },
     "Trim…" : {
       "localizations" : {
         "es" : {

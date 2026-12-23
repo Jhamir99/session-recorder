@@ -52,7 +52,7 @@ struct SessionDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
         }
-        .navigationTitle(viewModel.isTrimming ? "Trim" : viewModel.session.name)
+        .navigationTitle(viewModel.isTrimming ? String(localized: "Trim", comment: "Title while trimming a session") : viewModel.session.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

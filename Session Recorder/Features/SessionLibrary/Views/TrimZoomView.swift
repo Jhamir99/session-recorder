@@ -15,6 +15,7 @@ struct TrimZoomView: View {
     let onNudge: (TimeInterval) -> Void
     let onListen: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var width: CGFloat = 0
     /// Time of the edge when the drag began: the edge moves with the finger from where it was, so it is
     /// never hidden under it.
@@ -39,20 +40,39 @@ struct TrimZoomView: View {
             .foregroundStyle(.secondary)
             .accessibilityHidden(true)
 
-            HStack(spacing: 8) {
-                nudgeButton(-1)
-                nudgeButton(-0.1)
-                Button(edge == .start
-                       ? String(localized: "Listen to the start", comment: "Trim: plays from the start of the selection")
-                       : String(localized: "Listen to the end", comment: "Trim: plays the last seconds of the selection"),
-                       systemImage: "speaker.wave.2.fill", action: onListen)
-                    .labelStyle(.iconOnly)
-                    .disabled(!canPlay)
-                nudgeButton(0.1)
-                nudgeButton(1)
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    // Two per row: in one row, large labels would be cut.
+                    HStack(spacing: 8) {
+                        nudgeButton(-1)
+                        nudgeButton(1)
+                    }
+                    HStack(spacing: 8) {
+                        nudgeButton(-0.1)
+                        nudgeButton(0.1)
+                    }
+                    listenButton
+                } else {
+                    HStack(spacing: 8) {
+                        nudgeButton(-1)
+                        nudgeButton(-0.1)
+                        listenButton
+                        nudgeButton(0.1)
+                        nudgeButton(1)
+                    }
+                }
             }
             .buttonStyle(.bordered)
         }
+    }
+
+    private var listenButton: some View {
+        Button(edge == .start
+               ? String(localized: "Listen to the start", comment: "Trim: plays from the start of the selection")
+               : String(localized: "Listen to the end", comment: "Trim: plays the last seconds of the selection"),
+               systemImage: "speaker.wave.2.fill", action: onListen)
+            .labelStyle(.iconOnly)
+            .disabled(!canPlay)
     }
 
     private var zoomedWaveform: some View {
@@ -62,8 +82,7 @@ struct TrimZoomView: View {
                     let startX = xPosition(range.start, width: geometry.size.width)
                     let endX = xPosition(range.end, width: geometry.size.width)
                     ZStack(alignment: .leading) {
-                        Rectangle().fill(.black.opacity(0.45)).frame(width: startX)
-                        Rectangle().fill(.black.opacity(0.45)).frame(width: geometry.size.width - endX).offset(x: endX)
+                        TrimDimming(startX: startX, endX: endX, width: geometry.size.width)
                         TrimHandle()
                             .frame(width: handleWidth)
                             .offset(x: (edge == .start ? startX : endX) - handleWidth / 2)

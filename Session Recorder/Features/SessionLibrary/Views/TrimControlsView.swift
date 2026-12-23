@@ -11,15 +11,25 @@ struct TrimControlsView<Zoom: View>: View {
     let onSelectEdge: (TrimEdge?) -> Void
     let onPlaySelection: () -> Void
     @ViewBuilder let zoom: Zoom
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 12) {
-            HStack {
-                edgeButton("Start", edge: .start, alignment: .leading)
-                Spacer()
-                timeColumn("Duration", SessionLibraryLogic.formatTrimTime(range.duration), alignment: .center)
-                Spacer()
-                edgeButton("End", edge: .end, alignment: .trailing)
+            if dynamicTypeSize.isAccessibilitySize {
+                // One per row: side by side, large times would be cut.
+                VStack(spacing: 8) {
+                    edgeButton("Start", edge: .start, alignment: .center)
+                    edgeButton("End", edge: .end, alignment: .center)
+                    timeColumn("Duration", SessionLibraryLogic.formatTrimTime(range.duration), alignment: .center)
+                }
+            } else {
+                HStack {
+                    edgeButton("Start", edge: .start, alignment: .leading)
+                    Spacer()
+                    timeColumn("Duration", SessionLibraryLogic.formatTrimTime(range.duration), alignment: .center)
+                    Spacer()
+                    edgeButton("End", edge: .end, alignment: .trailing)
+                }
             }
 
             zoom
@@ -71,6 +81,7 @@ struct TrimControlsView<Zoom: View>: View {
                 .foregroundStyle(.secondary)
             Text(value)
                 .font(.body.monospacedDigit())
+                .lineLimit(1)
         }
         .accessibilityElement(children: .combine)
     }
