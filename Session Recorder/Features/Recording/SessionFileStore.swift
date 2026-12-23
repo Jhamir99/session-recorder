@@ -16,7 +16,6 @@ final class SessionFileStore {
     let sessionsDirectory: URL
     let inProgressDirectory: URL
     private let fileManager = FileManager.default
-    private let logger = Logger(subsystem: "SessionRecorder", category: "SessionFiles")
 
     /// Directories can be injected for checks outside the app.
     init(sessionsDirectory: URL? = nil, inProgressDirectory: URL? = nil) {
@@ -36,56 +35,125 @@ final class SessionFileStore {
         return try RecordingFileWriter(url: url, quality: quality, channelCount: channelCount)
     }
 
-    /// Moves a finished recording to the sessions folder (`directory`, default the App Folder; sessions-folder
-    /// RF-4) with a unique date-based name (RF-6). Returns nil and deletes the file when it contains no audio.
-    func finishRecording(
-        at url: URL,
+    /// Where a finished recording was saved.
+    nonisolated struct SavedRecording: Sendable {
+        let name: String
+        /// The chosen folder could not be used, so it went to the App Folder (sessions-folder RF-5).
+        let usedAppFolderInstead: Bool
+    }
+
+    /// Moves a finished recording to `directory` (sessions-folder RF-4) with a unique date-based name (RF-6).
+    /// If that fails (full, read-only or disconnected folder) it goes to `appFolder`. Throws only when neither
+    /// works; the recording then stays where it is. Can copy several GB between volumes: run off the main thread.
+    nonisolated static func save(
+        _ url: URL,
         startDate: Date,
-        hasAudio: Bool,
-        prefix: String = "Session",
-        directory: URL? = nil
-    ) throws -> String? {
-        guard hasAudio else {
-            try? fileManager.removeItem(at: url)
-            return nil
+        prefix: String,
+        directory: URL,
+        appFolder: URL
+    ) throws -> SavedRecording {
+        do {
+            return SavedRecording(name: try move(url, startDate: startDate, prefix: prefix, to: directory), usedAppFolderInstead: false)
+        } catch {
+            guard directory.standardizedFileURL != appFolder.standardizedFileURL else { throw error }
+            Logger(subsystem: "SessionRecorder", category: "SessionFiles")
+                .error("Cannot save in the chosen folder: \(error.localizedDescription, privacy: .public)")
+            return SavedRecording(name: try move(url, startDate: startDate, prefix: prefix, to: appFolder), usedAppFolderInstead: true)
         }
-        let folder = directory ?? sessionsDirectory
+    }
+
+    nonisolated private static func move(_ url: URL, startDate: Date, prefix: String, to folder: URL) throws -> String {
+        let fileManager = FileManager.default
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-        let name = RecordingLogic.sessionName(
-            prefix: prefix,
-            startDate: startDate,
-            calendar: .current,
-            existingNames: existingSessionNames(in: folder)
-        )
-        let destination = folder.appending(path: name).appendingPathExtension(Self.fileExtension)
-        try fileManager.moveItem(at: url, to: destination)
-        return name
+        func destination() -> (name: String, url: URL) {
+            let name = RecordingLogic.sessionName(
+                prefix: prefix,
+                startDate: startDate,
+                calendar: .current,
+                existingNames: existingSessionNames(in: folder)
+            )
+            return (name, folder.appending(path: name).appendingPathExtension(fileExtension))
+        }
+        if isSameVolume(url, folder) {
+            let target = destination()
+            try fileManager.moveItem(at: url, to: target.url)
+            return target.name
+        }
+        // Another volume: copy under a hidden name first, so a partial copy never looks like a session.
+        let temporary = folder.appending(path: temporaryPrefix + UUID().uuidString).appendingPathExtension(fileExtension)
+        do {
+            try fileManager.copyItem(at: url, to: temporary)
+            let target = destination()
+            try fileManager.moveItem(at: temporary, to: target.url)
+            // The session is safe now; if this fails, the recording is recovered again on the next launch.
+            try? fileManager.removeItem(at: url)
+            return target.name
+        } catch {
+            try? fileManager.removeItem(at: temporary)
+            throw error
+        }
+    }
+
+    /// Hidden name of a copy in progress; the library does not list it.
+    nonisolated private static let temporaryPrefix = ".saving-"
+
+    /// False when it cannot be determined: copying first is always safe.
+    nonisolated private static func isSameVolume(_ first: URL, _ second: URL) -> Bool {
+        guard let firstID = try? first.resourceValues(forKeys: [.volumeIdentifierKey]).volumeIdentifier,
+              let secondID = try? second.resourceValues(forKeys: [.volumeIdentifierKey]).volumeIdentifier else { return false }
+        return firstID.isEqual(secondID)
     }
 
     // MARK: Recovery (RF-8, NFR-4)
 
-    /// Saves recordings left in progress by a terminated app as sessions; deletes empty ones.
-    /// Call at launch, before any new recording starts. Returns the recovered session names.
-    func recoverInterruptedRecordings(prefix: String = "Session", directory: URL? = nil) -> [String] {
+    /// Recordings left in progress by a terminated app or a failed save, oldest first. Read at launch, before
+    /// any new recording starts, so a recording in progress is never in the list.
+    func interruptedRecordings() -> [URL] {
         let urls = (try? fileManager.contentsOfDirectory(at: inProgressDirectory, includingPropertiesForKeys: nil)) ?? []
         return urls
             .filter { $0.pathExtension == Self.fileExtension }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-            .compactMap { url in
-                let startDate = Self.startDate(fromInProgressFileName: url.deletingPathExtension().lastPathComponent)
-                    ?? (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate)
-                    ?? Date()
-                do {
-                    return try finishRecording(at: url, startDate: startDate, hasAudio: Self.hasAudio(at: url), prefix: prefix, directory: directory)
-                } catch {
-                    logger.error("Cannot recover \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
-                    return nil
-                }
+    }
+
+    /// Saves `urls` (see `interruptedRecordings`) as sessions and deletes empty ones. Run off the main thread.
+    nonisolated static func recover(
+        _ urls: [URL],
+        prefix: String,
+        directory: URL,
+        appFolder: URL
+    ) -> (saved: [SavedRecording], failedCount: Int) {
+        removeUnfinishedCopies(in: directory)
+        var saved: [SavedRecording] = []
+        var failedCount = 0
+        for url in urls {
+            guard hasAudio(at: url) else {
+                try? FileManager.default.removeItem(at: url)
+                continue
             }
+            let startDate = startDate(fromInProgressFileName: url.deletingPathExtension().lastPathComponent)
+                ?? (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate)
+                ?? Date()
+            do {
+                saved.append(try save(url, startDate: startDate, prefix: prefix, directory: directory, appFolder: appFolder))
+            } catch {
+                failedCount += 1
+                Logger(subsystem: "SessionRecorder", category: "SessionFiles")
+                    .error("Cannot recover \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        return (saved, failedCount)
+    }
+
+    /// Copies interrupted by a termination; their recordings are still in progress and are saved again.
+    nonisolated private static func removeUnfinishedCopies(in folder: URL) {
+        let urls = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for url in urls where url.lastPathComponent.hasPrefix(temporaryPrefix) {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     /// A file that cannot be opened is kept (treated as audio) so nothing recorded is ever deleted.
-    private static func hasAudio(at url: URL) -> Bool {
+    nonisolated private static func hasAudio(at url: URL) -> Bool {
         guard let file = try? AVAudioFile(forReading: url) else { return true }
         return file.length > 0
     }
@@ -104,13 +172,13 @@ final class SessionFileStore {
 
     // MARK: Names
 
-    private func existingSessionNames(in folder: URL) -> Set<String> {
-        let urls = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+    nonisolated private static func existingSessionNames(in folder: URL) -> Set<String> {
+        let urls = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         return Set(urls.map { $0.deletingPathExtension().lastPathComponent })
     }
 
     /// Local time with seconds, e.g. `2026-11-11T22-30-05` (no `:` in file names).
-    private static func makeInProgressFormatter() -> DateFormatter {
+    nonisolated private static func makeInProgressFormatter() -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = .current
@@ -118,11 +186,11 @@ final class SessionFileStore {
         return formatter
     }
 
-    static func inProgressFileName(for startDate: Date) -> String {
+    nonisolated static func inProgressFileName(for startDate: Date) -> String {
         makeInProgressFormatter().string(from: startDate)
     }
 
-    static func startDate(fromInProgressFileName name: String) -> Date? {
+    nonisolated static func startDate(fromInProgressFileName name: String) -> Date? {
         makeInProgressFormatter().date(from: name)
     }
 }

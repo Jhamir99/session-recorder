@@ -46,6 +46,16 @@ final class SessionExportViewModel: ObservableObject {
         return SessionLibraryLogic.isExactEstimate(choice.format) ? size : String(localized: "About \(size)", comment: "Estimated export size")
     }
 
+    /// Why the chosen format cannot be used for this session; nil when it can.
+    var formatLimitMessage: String? {
+        guard let info = session.audioInfo, !SessionLibraryLogic.fitsFormatLimit(choice: choice, info: info) else { return nil }
+        return String(localized: "This session is too long for \(choice.format.title), which is limited to 4 GB. Choose FLAC, Apple Lossless or Original.", comment: "Export: file too large for WAV/AIFF")
+    }
+
+    var canExport: Bool {
+        session.audioInfo != nil && formatLimitMessage == nil
+    }
+
     /// Reads the header if the list had not yet (the size estimate needs it).
     func load() async {
         guard session.audio == .loading else { return }
@@ -54,7 +64,7 @@ final class SessionExportViewModel: ObservableObject {
     }
 
     func export() {
-        guard let info = session.audioInfo else { return }
+        guard canExport, let info = session.audioInfo else { return }
         discardExport()
         phase = .exporting(progress: 0)
         let service = service

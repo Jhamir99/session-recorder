@@ -66,16 +66,24 @@ final class RecordingViewModel: ObservableObject {
     var isWaitingForDeviceReconnect = false
     /// The ~10 min low-storage warning is shown once per recording (RF-8).
     var isLowStorageWarningShown = false
+    /// Time limit of this recording (settings RF-8); see `SettingsLogic.effectiveTimeLimit`.
+    var recordingTimeLimit: RecordingTimeLimit = .off
+    /// Detects that no usable audio arrives while the state is REC.
+    private var audioArrival = RecordingLogic.AudioArrivalCheck(count: 0)
+    /// The system recommended continuing after an interruption, but it was not possible yet.
+    var wantsResumeAfterInterruption = false
+    /// Capture is being started again before resuming; Resume is unavailable meanwhile.
+    @Published private var isRestartingCapture = false
     private var liveInfoTask: Task<Void, Never>?
     /// Previews only: display state is set directly; no capture, files or source observation.
     private var isPreview = false
     /// Previews only: whether Resume is possible (replaces the device/interruption check).
     private var previewCanResume = false
-    /// False while the app is in the background; idle meters stop then to save battery (NFR-6).
-    private var isAppInForeground = true
-    /// Idle meters run only while the Record tab is visible (recording plan §3). This also keeps input
-    /// capture from running next to library playback on the Sessions tab.
-    private var isRecordTabVisible = true
+    /// Windows showing the Record tab in the foreground. Idle meters run only while there is one (recording
+    /// plan §3, NFR-6); this also keeps input capture from running next to library playback.
+    private var windowsShowingMeters: Set<UUID> = []
+    /// Library whose playback owns the audio session (one for all windows).
+    weak var playbackOwner: SessionLibraryViewModel?
     #if os(macOS)
     /// Keeps the Mac from idle-sleeping while a recording exists (RF-7).
     private var sleepPreventionActivity: NSObjectProtocol?
@@ -154,11 +162,21 @@ final class RecordingViewModel: ObservableObject {
         sourceDidChange()
     }
 
-    /// The Record tab became visible or hidden; a recording in progress is not affected.
-    func setRecordTabVisible(_ visible: Bool) {
-        guard isRecordTabVisible != visible else { return }
-        isRecordTabVisible = visible
-        sourceDidChange()
+    /// The Record tab of a window became visible or hidden (other tab, background, window closed). A recording
+    /// in progress is not affected: it continues in the background and without windows (RF-7).
+    func setMetersVisible(_ visible: Bool, inWindow windowID: UUID) {
+        let hadWindows = !windowsShowingMeters.isEmpty
+        if visible {
+            windowsShowingMeters.insert(windowID)
+        } else {
+            windowsShowingMeters.remove(windowID)
+        }
+        if hadWindows != !windowsShowingMeters.isEmpty { sourceDidChange() }
+    }
+
+    /// A window became active: a recording paused by a call that could not continue in the background does now.
+    func appDidBecomeActive() {
+        resumeAfterInterruption()
     }
 
     /// iOS: the audio session switches to playback, so capture stops while the library plays.
@@ -172,13 +190,6 @@ final class RecordingViewModel: ObservableObject {
         #endif
     }
 
-    /// Recording continues in the background (iOS background audio mode); idle meters do not (RF-7, NFR-6).
-    func setAppInForeground(_ inForeground: Bool) {
-        guard isAppInForeground != inForeground else { return }
-        isAppInForeground = inForeground
-        sourceDidChange()
-    }
-
     // MARK: Availability (RF-3)
 
     /// Record button enabled: idle, valid source, permission granted.
@@ -190,7 +201,7 @@ final class RecordingViewModel: ObservableObject {
     var canResume: Bool {
         RecordingLogic.canResume(
             state: state,
-            isRecordingDeviceConnected: isPreview ? previewCanResume : isRecordingDeviceReady && !isInputInterrupted
+            isRecordingDeviceConnected: isPreview ? previewCanResume : isRecordingDeviceReady && !isInputInterrupted && !isRestartingCapture
         )
     }
 
@@ -280,8 +291,10 @@ final class RecordingViewModel: ObservableObject {
         isLowStorageWarningShown = false
         recordingDeviceName = audioSource?.devices.first(where: { $0.id == source?.deviceID })?.displayLabel
         isWaitingForDeviceReconnect = false
+        wantsResumeAfterInterruption = false
+        recordingTimeLimit = settingsStore?.settings.timeLimit ?? .off
         capture.startWriting(to: writer)
-        state = .recording
+        enterRecordingState()
         audioSource?.isSourceLocked = true
         preventIdleSleep(true)
         #if os(iOS)
@@ -326,51 +339,76 @@ final class RecordingViewModel: ObservableObject {
 
     func resumeRecording() {
         guard canResume else { return }
+        // Capture is known to be stopped, or stopped delivering audio: start it again before showing REC.
+        guard state == .paused(.noAudio) || !capture.isRunning else {
+            continueRecording()
+            return
+        }
+        isRestartingCapture = true
+        Task {
+            let started = await capture.restartCapture()
+            isRestartingCapture = false
+            // Stopped, or the device disconnected, meanwhile.
+            guard canResume else { return }
+            if started {
+                continueRecording()
+            } else {
+                show(RecordingNotice(kind: .noAudio))
+            }
+        }
+    }
+
+    private func continueRecording() {
         capture.setWritingPaused(false, fadeSeconds: pauseFadeSeconds)
+        wantsResumeAfterInterruption = false
+        enterRecordingState()
+        // These notices ask for what just happened.
+        if [.interrupted, .interruptionEnded, .noAudio].contains(notice?.kind) { dismissNotice() }
+    }
+
+    private func enterRecordingState() {
+        audioArrival = RecordingLogic.AudioArrivalCheck(count: capture.receivedBufferCount)
         state = .recording
+    }
+
+    /// Called every second: REC must not stay on while no audio is written (RF-3, RF-8).
+    private func checkAudioArrival() {
+        guard state == .recording,
+              audioArrival.isAudioMissing(count: capture.receivedBufferCount, limit: RecordingLogic.noAudioTimeoutSeconds)
+        else { return }
+        logger.error("No audio is arriving")
+        if let writer, writer.framesWritten == 0 {
+            // Never started: no empty recording is left behind, and the next attempt starts capture again.
+            capture.stop()
+            finishRecording { _ in RecordingNotice(kind: .startFailed(.deviceUnavailable)) }
+        } else {
+            pause(reason: .noAudio)
+            show(RecordingNotice(kind: .noAudio))
+        }
     }
 
     /// Finishes the file and saves the session with a date-based name (RF-6).
     func stopRecording() {
-        finishRecording { [weak self] name in
-            guard let name else { return nil }
-            // The chosen folder could not be reached: say where the session went (sessions-folder RF-5).
-            if self?.foldersStore?.isChosenFolderUnavailable == true {
-                return RecordingNotice(kind: .savedInAppFolder(sessionName: name))
-            }
-            return RecordingNotice(kind: .saved(sessionName: name))
-        }
+        finishRecording { name in name.map { RecordingNotice(kind: .saved(sessionName: $0)) } }
     }
 
-    /// Stops and saves; `makeNotice` gets the saved session name (nil when nothing was saved).
-    func finishRecording(notice makeNotice: (String?) -> RecordingNotice?) {
+    /// Stops at once and saves in the background (saving can copy several GB to another drive).
+    /// `makeNotice` gets the saved session name, or nil when there was no audio to save.
+    func finishRecording(notice makeNotice: @escaping (String?) -> RecordingNotice?) {
         guard state.hasActiveRecording, let writer, let startDate = recordingStartDate else { return }
         capture.stopWriting()
         writer.close()
         liveInfoTask?.cancel()
         liveInfoTask = nil
-
-        var savedName: String?
-        do {
-            savedName = try fileStore.finishRecording(
-                at: writer.url,
-                startDate: startDate,
-                hasAudio: writer.framesWritten > 0,
-                prefix: recordingNamePrefix,
-                directory: sessionsFolderForSaving
-            )
-        } catch {
-            // The file stays in progress and is recovered on next launch (RF-8), so nothing is lost.
-            logger.error("Cannot save session: \(error.localizedDescription, privacy: .public)")
-        }
-        notice = makeNotice(savedName)
-        if let savedName { sessionSaved.send(savedName) }
+        let hasAudio = writer.framesWritten > 0
+        let prefix = recordingNamePrefix
 
         self.writer = nil
         recordingStartDate = nil
         recordingDeviceID = nil
         recordingDeviceName = nil
         isWaitingForDeviceReconnect = false
+        wantsResumeAfterInterruption = false
         state = .idle
         liveInfo = .zero
         audioSource?.isSourceLocked = false
@@ -378,6 +416,65 @@ final class RecordingViewModel: ObservableObject {
         showsDoNotDisturbTip = false
         // Source changes were ignored while recording; apply the current source now.
         sourceDidChange()
+
+        guard hasAudio else {
+            try? FileManager.default.removeItem(at: writer.url)
+            notice = makeNotice(nil)
+            return
+        }
+        save(writer.url, startDate: startDate, prefix: prefix, notice: makeNotice)
+    }
+
+    private func save(_ url: URL, startDate: Date, prefix: String, notice makeNotice: @escaping (String?) -> RecordingNotice?) {
+        let appFolder = fileStore.sessionsDirectory
+        let directory = sessionsFolderForSaving ?? appFolder
+        let isChosenFolderUnavailable = foldersStore?.isChosenFolderUnavailable == true
+        notice = nil
+        // Usually instant; only a copy to another drive takes long enough to say so.
+        let progressNotice = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, let self, state == .idle else { return }
+            show(RecordingNotice(kind: .saving))
+        }
+        let endBackgroundWork = beginBackgroundWork()
+        Task {
+            defer { endBackgroundWork() }
+            do {
+                let saved = try await Task.detached(priority: .userInitiated) {
+                    try SessionFileStore.save(url, startDate: startDate, prefix: prefix, directory: directory, appFolder: appFolder)
+                }.value
+                progressNotice.cancel()
+                // The chosen folder could not be used: say where the session went (sessions-folder RF-5).
+                notice = saved.usedAppFolderInstead || isChosenFolderUnavailable
+                    ? RecordingNotice(kind: .savedInAppFolder(sessionName: saved.name))
+                    : makeNotice(saved.name)
+                sessionSaved.send(saved.name)
+            } catch {
+                // The file stays in progress and is saved on the next launch (RF-8), so nothing is lost.
+                progressNotice.cancel()
+                logger.error("Cannot save session: \(error.localizedDescription, privacy: .public)")
+                notice = RecordingNotice(kind: .saveFailed)
+            }
+        }
+    }
+
+    /// iPhone/iPad: asks for time to finish saving if the app goes to the background. If the time runs out, the
+    /// recording is still in progress on disk and is saved on the next launch.
+    func beginBackgroundWork() -> () -> Void {
+        #if os(iOS)
+        var identifier = UIBackgroundTaskIdentifier.invalid
+        let end = {
+            guard identifier != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(identifier)
+            identifier = .invalid
+        }
+        identifier = UIApplication.shared.beginBackgroundTask(withName: "Save session") {
+            MainActor.assumeIsolated { end() }
+        }
+        return end
+        #else
+        return {}
+        #endif
     }
 
     func dismissNotice() {
@@ -459,6 +556,7 @@ final class RecordingViewModel: ObservableObject {
             remainingSeconds: RecordingLogic.remainingSeconds(freeBytes: fileStore.freeBytes(), bytesPerSecond: bytesPerSecond)
         )
         checkStorage(remainingSeconds: liveInfo.remainingSeconds)
+        checkAudioArrival()
     }
 
     // MARK: Source and meters (RF-2)
@@ -485,7 +583,7 @@ final class RecordingViewModel: ObservableObject {
     private func updateMetering() {
         // iOS: the engine is stopped while the session changes (route, rate, channels) and restarted
         // once with the final format, instead of restarting on every intermediate change.
-        guard isAppInForeground, isRecordTabVisible, !stopsMetersForPlayback, let source = meteringSource, audioSource?.service.isRoutingInput != true else {
+        guard !windowsShowingMeters.isEmpty, !stopsMetersForPlayback, let source = meteringSource, audioSource?.service.isRoutingInput != true else {
             capture.stop()
             return
         }
@@ -504,7 +602,6 @@ final class RecordingViewModel: ObservableObject {
         capture.$isInterrupted
             .sink { [weak self] interrupted in
                 self?.isInputInterrupted = interrupted
-                if !interrupted { self?.resumeAfterInterruption() }
             }
             .store(in: &cancellables)
         capture.events

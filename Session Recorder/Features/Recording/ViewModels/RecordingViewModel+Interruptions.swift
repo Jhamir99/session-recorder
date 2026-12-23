@@ -20,17 +20,27 @@ extension RecordingViewModel {
             guard state == .recording else { return }
             pause(reason: .interruption)
             show(RecordingNotice(kind: .interrupted))
+        case .interruptionEnded(let shouldResume):
+            guard state == .paused(.interruption) else { return }
+            if shouldResume { wantsResumeAfterInterruption = true }
+            resumeAfterInterruption()
+            if state == .paused(.interruption) { show(RecordingNotice(kind: .interruptionEnded)) }
+        case .captureLost:
+            // Already paused by the user: Resume starts capture again.
+            guard state == .recording else { return }
+            pause(reason: .noAudio)
+            show(RecordingNotice(kind: .noAudio))
         case .failed:
             finishRecording { name in RecordingNotice(kind: .recordingFailed(sessionName: name)) }
         }
     }
 
-    /// The call or other app released the input: a recording paused by the interruption continues on its
-    /// own (a user pause stays paused).
+    /// The call or other app released the input: a recording paused by the interruption continues on its own
+    /// when the system recommends it (a user pause stays paused). If the input route is still changing or iOS
+    /// does not allow capture in the background, it is tried again when that ends.
     func resumeAfterInterruption() {
-        guard state == .paused(.interruption) else { return }
+        guard wantsResumeAfterInterruption, state == .paused(.interruption) else { return }
         resumeRecording()
-        if notice?.kind == .interrupted { dismissNotice() }
     }
 
     /// Called for source changes while recording or paused (the source itself is locked).
@@ -45,7 +55,10 @@ extension RecordingViewModel {
             if let quality {
                 audioSource.service.preferSampleRate(quality.sampleRate, deviceID: recordingDeviceID)
             }
-            capture.restartCapture()
+            Task { await capture.restartCapture() }
+        } else {
+            // The input route finished changing after a call.
+            resumeAfterInterruption()
         }
     }
 
@@ -62,7 +75,12 @@ extension RecordingViewModel {
     /// Called every second while recording or paused: warns once at ~10 min left, stops and saves at ~1 min.
     func checkStorage(remainingSeconds: TimeInterval) {
         // Recording time limit from Settings (settings RF-8); paused time is not counted.
-        let limit = settingsStore?.settings.timeLimit ?? .off
+        recordingTimeLimit = SettingsLogic.effectiveTimeLimit(
+            current: recordingTimeLimit,
+            selected: settingsStore?.settings.timeLimit ?? .off,
+            elapsedSeconds: liveInfo.elapsedSeconds
+        )
+        let limit = recordingTimeLimit
         var reached = SettingsLogic.isTimeLimitReached(elapsedSeconds: liveInfo.elapsedSeconds, limit: limit)
         var title = limit.title.lowercased()
         #if DEBUG
@@ -102,10 +120,25 @@ extension RecordingViewModel {
     func recoverInterruptedRecordingsOnce() {
         guard !Self.hasRecoveredInterruptedRecordings else { return }
         Self.hasRecoveredInterruptedRecordings = true
-        let names = fileStore.recoverInterruptedRecordings(prefix: currentNamePrefix, directory: sessionsFolderForSaving)
-        names.forEach { sessionSaved.send($0) }
-        if let name = names.last {
-            show(RecordingNotice(kind: .recovered(sessionName: name)))
+        let urls = fileStore.interruptedRecordings()
+        guard !urls.isEmpty else { return }
+        let prefix = currentNamePrefix
+        let appFolder = fileStore.sessionsDirectory
+        let directory = sessionsFolderForSaving ?? appFolder
+        let endBackgroundWork = beginBackgroundWork()
+        Task {
+            defer { endBackgroundWork() }
+            let result = await Task.detached(priority: .userInitiated) {
+                SessionFileStore.recover(urls, prefix: prefix, directory: directory, appFolder: appFolder)
+            }.value
+            result.saved.forEach { sessionSaved.send($0.name) }
+            if result.failedCount > 0 {
+                show(RecordingNotice(kind: .saveFailed))
+            } else if let last = result.saved.last {
+                show(RecordingNotice(kind: last.usedAppFolderInstead
+                    ? .savedInAppFolder(sessionName: last.name)
+                    : .recovered(sessionName: last.name)))
+            }
         }
     }
 

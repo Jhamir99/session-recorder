@@ -183,11 +183,14 @@ final class SessionsFolderStore: ObservableObject {
     }
 
     private func loadChosenFolder() {
-        guard let bookmark = repository.bookmark,
-              let resolved = SessionsFolderService.resolveBookmark(bookmark) else {
-            if repository.bookmark != nil {
-                logger.error("Cannot resolve the sessions folder bookmark")
-            }
+        guard let bookmark = repository.bookmark else { return }
+        guard let resolved = SessionsFolderService.resolveBookmark(bookmark) else {
+            // A disconnected drive or a deleted folder usually cannot be resolved at all: use the App Folder
+            // meanwhile (RF-5). The bookmark is kept for when the folder is back.
+            logger.error("Cannot resolve the sessions folder bookmark")
+            stopAccessingChosenFolder()
+            let fallback = SessionsFolderInUse.fallback(app: SessionsFolderService.appFolder, unavailable: unavailableFolderURL(bookmark))
+            if fallback != folder { folder = fallback }
             return
         }
         let url = resolved.url
@@ -205,6 +208,18 @@ final class SessionsFolderStore: ObservableObject {
             isChosenAvailable: available
         )
         if newFolder != folder { folder = newFolder }
+    }
+
+    /// Only used to show the folder's name while it cannot be accessed.
+    private func unavailableFolderURL(_ bookmark: Data) -> URL {
+        switch folder {
+        case .chosen(let url), .fallback(_, let url):
+            return url
+        case .app:
+            let name = SessionsFolderService.folderName(inBookmark: bookmark)
+                ?? String(localized: "Sessions folder", comment: "Name shown when the chosen folder's name is unknown")
+            return URL(fileURLWithPath: "/").appending(path: name)
+        }
     }
 
     /// Previews only (see SessionsFolderViews+Previews): shows a state without touching any folder.

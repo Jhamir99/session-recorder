@@ -39,6 +39,8 @@ final class SessionLibraryViewModel: ObservableObject {
     /// appearing) does not drop it.
     private var pendingSelectionURL: URL?
     private var audioInfoTask: Task<Void, Never>?
+    /// iCloud files the user opened; shown as downloading until they are on the device.
+    private var requestedDownloads: Set<URL> = []
     private var cancellables: Set<AnyCancellable> = []
     private weak var recording: RecordingViewModel?
     /// App settings (export default; settings RF-10). Set by ContentView.
@@ -85,6 +87,9 @@ final class SessionLibraryViewModel: ObservableObject {
     private func beginPlayback(stop: @escaping @MainActor () -> Void) async {
         let isFirst = stopActivePlayback == nil
         stopActivePlayback = stop
+        // One playback for the whole app: the audio session is shared by every window.
+        if let other = recording?.playbackOwner, other !== self { other.stopPlayback() }
+        recording?.playbackOwner = self
         guard isFirst else { return }
         recording?.setPlaybackActive(true)
         await recording?.audioSource?.service.setPlaybackMode(true)
@@ -93,9 +98,12 @@ final class SessionLibraryViewModel: ObservableObject {
     private func endPlayback() async {
         guard stopActivePlayback != nil else { return }
         stopActivePlayback = nil
+        // Another window plays now and keeps the audio session.
+        guard recording?.playbackOwner === self else { return }
         await recording?.audioSource?.service.setPlaybackMode(false)
         // Another playback may have started meanwhile; keep the meters stopped then.
-        if stopActivePlayback == nil {
+        if stopActivePlayback == nil, recording?.playbackOwner === self {
+            recording?.playbackOwner = nil
             recording?.setPlaybackActive(false)
         }
     }
@@ -141,6 +149,27 @@ final class SessionLibraryViewModel: ObservableObject {
             sessionsDirectory: { [weak self] in self?.store.sessionsDirectory ?? SessionFileStore.defaultSessionsDirectory },
             didSave: { [weak self] url in self?.refresh(selecting: url) }
         )
+    }
+
+    // MARK: iCloud downloads (sessions-folder RF-4)
+
+    /// Downloads a session that is only in iCloud Drive (its detail was opened).
+    func requestDownload(_ session: SessionItem) {
+        guard session.audio == .notDownloaded, !isPreview else { return }
+        let url = session.url
+        requestedDownloads.insert(url)
+        if let index = sessions.firstIndex(where: { $0.id == session.id }) {
+            sessions[index].audio = .downloading
+        }
+        Task { [weak self] in
+            do {
+                try await Task.detached(priority: .userInitiated) { try SessionLibraryStore.startDownload(of: url) }.value
+            } catch {
+                self?.requestedDownloads.remove(url)
+                self?.notice = LibraryNotice(kind: .operationFailed(message: String(localized: "The session could not be downloaded. Check your connection and try again.", comment: "iCloud download error")))
+            }
+            self?.refresh()
+        }
     }
 
     // MARK: Share (RF-6)
@@ -251,6 +280,7 @@ final class SessionLibraryViewModel: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 self?.selectedSessionID = nil
+                self?.requestedDownloads = []
                 self?.refresh()
             }
             .store(in: &cancellables)
@@ -325,9 +355,16 @@ final class SessionLibraryViewModel: ObservableObject {
                 totalBytes: listed.reduce(0) { $0 + $1.fileSizeBytes },
                 freeBytes: freeBytes
             )
+            requestedDownloads.formIntersection(listed.filter(\.isNotOnDevice).map(\.url))
             sessions = SettingsLogic.sorted(listed, by: sortOrder).map { item in
+                if item.audio == .notDownloaded, requestedDownloads.contains(item.url) {
+                    // Requested, but iCloud has not started it yet.
+                    var requested = item
+                    requested.audio = .downloading
+                    return requested
+                }
                 guard item.audio == .loading, let previous = known[item.id], previous.fileSizeBytes == item.fileSizeBytes,
-                      previous.audio != .loading, !previous.isDownloading else { return item }
+                      previous.audio != .loading, !previous.isNotOnDevice else { return item }
                 var kept = item
                 kept.audio = previous.audio
                 return kept

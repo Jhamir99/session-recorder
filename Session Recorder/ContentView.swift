@@ -99,9 +99,20 @@ struct ContentView: View {
         }
         // Recording starts from the Record tab in the recording audio configuration: stop library playback.
         .onChange(of: selectedTab) { _, tab in
-            if tab == .record { libraryViewModel.stopPlayback() }
-            recordingViewModel.setRecordTabVisible(tab == .record)
+            if tab == .record {
+                libraryViewModel.stopPlayback()
+                // Playback in another window also blocks recording.
+                recordingViewModel.playbackOwner?.stopPlayback()
+            }
         }
+        // Idle meters stop in the background and on the Sessions tab; a recording keeps going (RF-7).
+        .onChange(of: selectedTab == .record && scenePhase != .background, initial: true) { _, visible in
+            recordingViewModel.setMetersVisible(visible, inWindow: windowID)
+        }
+        .onAppear {
+            recordingViewModel.setMetersVisible(selectedTab == .record && scenePhase != .background, inWindow: windowID)
+        }
+        .onDisappear { recordingViewModel.setMetersVisible(false, inWindow: windowID) }
         // Recording menu and shortcuts act on this window's recording (RF-9).
         .focusedSceneObject(recordingViewModel)
         .focusedSceneObject(libraryViewModel)
@@ -109,11 +120,10 @@ struct ContentView: View {
             selectedTab = .record
             isShowingSourceSheet = true
         })
-        // Idle meters stop in the background; a recording keeps going (RF-7).
         .onChange(of: scenePhase) { _, phase in
-            recordingViewModel.setAppInForeground(phase != .background)
             // Sessions may have been renamed or deleted in Files/Finder meanwhile (RF-1).
             if phase == .active {
+                recordingViewModel.appDidBecomeActive()
                 // A drive may have been plugged in or removed meanwhile (sessions-folder RF-5).
                 foldersStore.refreshAvailability()
                 libraryViewModel.refresh()
@@ -256,7 +266,7 @@ struct ContentView: View {
                 }
 
                 if let notice = recordingViewModel.notice {
-                    if let sessionName = notice.sessionName {
+                    if let sessionName = notice.sessionName, isListed(notice) {
                         savedNoticeView(notice, sessionName: sessionName)
                     } else {
                         noticeBox(notice.severity) { recordingNoticeView(notice) }
@@ -306,6 +316,13 @@ struct ContentView: View {
         } message: { _ in
             Text(libraryViewModel.deleteConfirmation.message)
         }
+    }
+
+    /// False when the session went to the App Folder while the library lists the chosen folder (e.g. it is
+    /// full): View and Remove would not find it.
+    private func isListed(_ notice: RecordingNotice) -> Bool {
+        if case .savedInAppFolder = notice.kind { return foldersStore.isAppFolder }
+        return true
     }
 
     /// Notice text with an icon colored by severity, and a button to dismiss it.
@@ -365,7 +382,7 @@ struct ContentView: View {
     private func noticeBackground(_ severity: RecordingNotice.Severity) -> AnyShapeStyle {
         switch severity {
         case .error, .warning: AnyShapeStyle(noticeColor(severity).opacity(0.12))
-        case .success: AnyShapeStyle(.quaternary.opacity(0.5))
+        case .success, .progress: AnyShapeStyle(.quaternary.opacity(0.5))
         }
     }
 
@@ -374,6 +391,7 @@ struct ContentView: View {
         case .error: "exclamationmark.octagon.fill"
         case .warning: "exclamationmark.triangle.fill"
         case .success: "checkmark.circle.fill"
+        case .progress: "arrow.down.circle"
         }
     }
 
@@ -382,6 +400,7 @@ struct ContentView: View {
         case .error: .red
         case .warning: .orange
         case .success: .green
+        case .progress: .secondary
         }
     }
 

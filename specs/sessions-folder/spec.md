@@ -37,8 +37,8 @@ Sessions are saved in the app's own `Documents/Sessions` folder. On iPhone/iPad 
 - Delete: in a chosen folder, deleting follows the system's rules for that location (Mac: moved to the Trash when possible; iPhone/iPad: deleted, or moved to "Recently Deleted" where the provider supports it); the confirmation text says which.
 
 ### RF-5: Folder not available
-- If the chosen folder cannot be accessed (removed, renamed, drive disconnected, permission lost, provider offline), the library shall show a notice "The sessions folder isn't available." with **Choose Folder…** and **Use App Folder**.
-- A recording that stops while the folder is not available shall be saved in the App Folder, with a notice saying where it was saved; nothing is lost.
+- If the chosen folder cannot be accessed (removed, renamed, drive disconnected, read-only, permission lost, provider offline), the library shall show a notice "The sessions folder isn't available." with **Choose Folder…** and **Use App Folder**.
+- A recording that stops while the folder is not available, or that cannot be saved there (for example, it is full), shall be saved in the App Folder, with a notice saying where it was saved; nothing is lost.
 - When the folder becomes available again, the library shows its sessions again.
 
 ### RF-6: Show the session's file
@@ -56,7 +56,7 @@ Sessions are saved in the app's own `Documents/Sessions` folder. On iPhone/iPad 
 - Choosing the same folder again: no change.
 - Choosing a folder inside the app's own storage: treated as the App Folder (no warning removal).
 - Chosen folder contains non-CAF files: ignored (session-library RF-1).
-- Chosen folder on iCloud Drive with files not downloaded yet: listed; playing/sharing downloads them first or explains that they are not available offline.
+- Chosen folder on iCloud Drive with files not downloaded yet: listed as "In iCloud Drive" without downloading them; opening a session downloads it, and it can be played, trimmed or shared once it is on the device.
 - External drive unplugged while the Sessions tab is open: notice appears; recording still works (RF-5).
 - App deleted and reinstalled with sessions in a chosen folder: the folder is not remembered after reinstall (system behavior); the user chooses it again and the sessions appear.
 - Moving a 4 GB session to a slow drive: progress shown; the app can be used meanwhile, but recording to that folder waits until moving ends (or saves to App Folder).

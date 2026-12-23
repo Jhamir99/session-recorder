@@ -66,6 +66,7 @@ The `recording` feature saves each session as one `.caf` file (uncompressed PCM)
 - Exporting shall show progress and can be cancelled; it shall not modify the session.
 - Exported files shall be named after the session (for example, `Friday warm-up.flac`) and shall be temporary: they are removed after sharing finishes or is cancelled, and never appear in the library.
 - The last chosen format and bitrate shall be remembered for the next share.
+- WAV and AIFF files are limited to 4 GB. When a session is too long for them, the system shall say so before exporting, suggest another format, and disable sharing in that format.
 - If the export fails (for example, not enough storage), the system shall show a short error and remove the partial file.
 
 ### RF-7: Files and Finder visibility

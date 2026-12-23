@@ -30,6 +30,8 @@ final class AudioInputDeviceService: ObservableObject {
     private var probedSampleRates: [String: [Double]] = [:]
     /// Session changes queued or running; `isRoutingInput` is true while this is above 0.
     private var pendingSessionChanges = 0
+    /// Last device asked for; routed again if the system audio services restart.
+    private var preferredDeviceID: String?
     /// Session library playback owns the session (`.playback`); recording configuration is not restored.
     private var isPlaybackMode = false
     /// Rates probed on iOS (the ones recording can offer).
@@ -138,6 +140,7 @@ final class AudioInputDeviceService: ObservableObject {
     /// The new channels arrive asynchronously through `devices`.
     func preferInput(deviceID: String) {
         #if os(iOS)
+        preferredDeviceID = deviceID
         let probe = SampleRateProbe()
         let needsProbe = probedSampleRates[deviceID] == nil
         updateRoutedSession(change: { session, logger in
@@ -208,6 +211,22 @@ final class AudioInputDeviceService: ObservableObject {
             }
         }
         observers.append(routeObserver)
+        // The system audio services restarted: category, route and channels are back to their defaults.
+        observers.append(center.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                // Playback also stopped; the next one configures the session again.
+                isPlaybackMode = false
+                updateRoutedSession { session, logger in
+                    Self.configure(session, logger: logger)
+                }
+                if let preferredDeviceID { preferInput(deviceID: preferredDeviceID) }
+            }
+        })
         #endif
         let names: [Notification.Name] = [
             AVCaptureDevice.wasConnectedNotification,

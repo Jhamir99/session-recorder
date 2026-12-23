@@ -61,6 +61,7 @@ struct SessionDetailView: View {
         .navigationBarBackButtonHidden(viewModel.isTrimming)
         .task {
             viewModel.setPlaybackBlocked(isRecordingActive)
+            requestDownload()
             viewModel.load()
         }
         .onChange(of: session) { _, updated in
@@ -95,7 +96,7 @@ struct SessionDetailView: View {
                 if let onShare {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Share…", systemImage: "square.and.arrow.up", action: onShare)
-                            .disabled(viewModel.session.isUnreadable || viewModel.session.isDownloading)
+                            .disabled(viewModel.session.isUnreadable || viewModel.session.isNotOnDevice)
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
@@ -120,6 +121,11 @@ struct SessionDetailView: View {
         }
     }
 
+    /// Opening a session that is only in iCloud Drive downloads it (sessions-folder RF-4).
+    private func requestDownload() {
+        if let session { library?.requestDownload(session) }
+    }
+
     /// Session actions (more are added with delete, trim and share).
     private var actionsMenu: some View {
         Menu("Actions", systemImage: "ellipsis.circle") {
@@ -138,7 +144,7 @@ struct SessionDetailView: View {
             .disabled(viewModel.audioInfo == nil || viewModel.isTrimming)
             if let onShare {
                 Button("Share…", systemImage: "square.and.arrow.up", action: onShare)
-                    .disabled(viewModel.session.isUnreadable || viewModel.session.isDownloading)
+                    .disabled(viewModel.session.isUnreadable || viewModel.session.isNotOnDevice)
             }
             if let onRename {
                 Button("Rename…", systemImage: "pencil", action: onRename)
@@ -180,7 +186,7 @@ struct SessionDetailView: View {
             return size
         case .readable(let info):
             return [SessionLibraryLogic.formatPlaybackTime(info.duration), info.format.label, size].joined(separator: " · ")
-        case .unreadable, .downloading:
+        case .unreadable, .notDownloaded, .downloading:
             return size
         }
     }
@@ -194,7 +200,13 @@ struct SessionDetailView: View {
 
     @ViewBuilder
     private var waveformSection: some View {
-        if viewModel.session.isDownloading {
+        if viewModel.session.audio == .notDownloaded {
+            ContentUnavailableView {
+                Label("In iCloud Drive", systemImage: "icloud.and.arrow.down")
+            } actions: {
+                Button("Download", action: requestDownload)
+            }
+        } else if viewModel.session.isDownloading {
             ContentUnavailableView {
                 Label("Downloading…", systemImage: "icloud.and.arrow.down")
             } description: {

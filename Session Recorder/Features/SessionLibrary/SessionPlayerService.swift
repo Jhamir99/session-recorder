@@ -29,6 +29,8 @@ final class SessionPlayerService {
     var onFinish: (() -> Void)?
     /// Called when a call/another app or an unplugged headphone stops playback (no automatic resume).
     var onInterruption: (() -> Void)?
+    /// iOS: the system audio services restarted, so the player must be created again.
+    var onReset: (() -> Void)?
 
     var isPlaying: Bool { (player?.rate ?? 0) != 0 }
 
@@ -203,6 +205,12 @@ final class SessionPlayerService {
             guard let rawReason = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                   AVAudioSession.RouteChangeReason(rawValue: rawReason) == .oldDeviceUnavailable else { return }
             Task { @MainActor [weak self] in self?.interrupted() }
+        })
+        // The system audio services restarted: the player is no longer valid. The detail stops playback and
+        // prepares a new one.
+        observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) {
+            [weak self] _ in
+            Task { @MainActor [weak self] in self?.onReset?() }
         })
         #endif
     }

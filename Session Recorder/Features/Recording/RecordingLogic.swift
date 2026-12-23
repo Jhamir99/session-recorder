@@ -14,6 +14,9 @@ enum RecordingLogic {
     static let clipHoldSeconds: TimeInterval = 2
     /// Peaks at or above this count as clipping (about -0.01 dBFS; integer sources never reach exactly 1).
     static let clipThreshold: Float = 0.999
+    /// Seconds in a row without usable audio before a recording is paused (long enough for the input to
+    /// restart after a sample rate or route change).
+    static let noAudioTimeoutSeconds = 4
     /// Bottom of the meter scale.
     static let meterFloorDecibels: Float = -60
 
@@ -93,7 +96,7 @@ enum RecordingLogic {
 
     /// `<prefix> YYYY-MM-DD HH.mm.ss` (prefix from Settings, default `Session`; settings RF-7), with ` (2)`,
     /// ` (3)`… when the name is taken.
-    static func sessionName(prefix: String = "Session", startDate: Date, calendar: Calendar, existingNames: Set<String>) -> String {
+    nonisolated static func sessionName(prefix: String = "Session", startDate: Date, calendar: Calendar, existingNames: Set<String>) -> String {
         let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: startDate)
         let base = String(
             format: "%@ %04d-%02d-%02d %02d.%02d.%02d",
@@ -112,6 +115,26 @@ enum RecordingLogic {
     static func canResume(state: RecordingState, isRecordingDeviceConnected: Bool) -> Bool {
         guard case .paused = state else { return false }
         return isRecordingDeviceConnected
+    }
+
+    /// Follows the count of received buffers, checked once per second while recording. Counts checks instead
+    /// of clock time, so waking up from sleep is not mistaken for missing audio.
+    nonisolated struct AudioArrivalCheck: Equatable {
+        private(set) var lastCount: Int
+        private(set) var silentChecks = 0
+
+        init(count: Int) { lastCount = count }
+
+        /// True when no buffer arrived in the last `limit` checks.
+        mutating func isAudioMissing(count: Int, limit: Int) -> Bool {
+            if count != lastCount {
+                lastCount = count
+                silentChecks = 0
+            } else {
+                silentChecks += 1
+            }
+            return silentChecks >= limit
+        }
     }
 
     // MARK: Meters (RF-2)

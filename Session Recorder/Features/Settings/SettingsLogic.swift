@@ -56,6 +56,16 @@ nonisolated enum SettingsLogic {
         return elapsedSeconds >= seconds
     }
 
+    /// Limit that applies to a recording in progress. A changed setting applies at once, except when it was
+    /// already passed: that would stop the recording by surprise, so it applies from the next one (Edge Cases).
+    static func effectiveTimeLimit(
+        current: RecordingTimeLimit,
+        selected: RecordingTimeLimit,
+        elapsedSeconds: TimeInterval
+    ) -> RecordingTimeLimit {
+        isTimeLimitReached(elapsedSeconds: elapsedSeconds, limit: selected) ? current : selected
+    }
+
     // MARK: Peak hold (RF-3)
 
     struct HeldPeak: Equatable {

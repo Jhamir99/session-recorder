@@ -54,7 +54,7 @@ Session Recorder is an early-stage iPhone, iPad, and Mac app for DJs and musicia
 - **No external device:** the built-in microphone is used, with a note asking to connect a mixer/interface over USB-C. When an external device connects, it is selected automatically.
 - **Interruptions while recording:**
   - Device disconnected: recording pauses automatically with a notice; if the same device reconnects, the user can resume in the same file or stop and save.
-  - Phone/FaceTime call or another app taking audio (iPhone/iPad): recording pauses automatically; the user resumes when ready. iOS does not allow apps to keep recording during a call. The first time the user records, a dismissible tip suggests enabling Do Not Disturb.
+  - Phone/FaceTime call or another app taking audio (iPhone/iPad): recording pauses automatically and continues when the call ends (or when the user opens the app or taps Resume, if iOS does not allow it before). iOS does not allow apps to keep recording during a call. The first time the user records, a dismissible tip suggests enabling Do Not Disturb.
   - On Mac, calls in other apps do not interrupt recording (macOS allows concurrent audio input).
   - Low storage: warning when about 10 minutes of recording time remain; at the limit, recording stops and the session is saved.
 - **Mac extras:** keyboard shortcuts (e.g., ⌘R record/stop, Space pause/play, ⌘⌫ delete session) and a **Recording** menu in the menu bar (Record, Pause, Stop, Choose Source…).
