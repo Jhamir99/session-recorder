@@ -10,6 +10,7 @@ This document describes the repository layout and feature code organization. Kee
 - `Session-Recorder-Info.plist` — Info.plist keys that cannot be generated from build settings (iOS `UIBackgroundModes = audio`, Files visibility `UIFileSharingEnabled` + `LSSupportsOpeningDocumentsInPlace`); merged with the generated Info.plist.
 - `Session Recorder/` — app source root used by the Xcode target (synchronized root group).
 - `Session RecorderTests/` — unit tests (target `Session RecorderTests`): pure logic and file saving; run on an iOS Simulator.
+- `.github/workflows/ci.yml` — CI: macOS build and unit tests on an iOS Simulator.
 - `docs/` — project-level documentation (e.g., `constitution.md`, `project-structure.md`).
 - `specs/<feature>/` — feature specs, plans, and tasks (what/why/acceptance; plans map files and RFs).
 
